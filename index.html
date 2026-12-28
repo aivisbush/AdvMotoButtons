@@ -140,6 +140,7 @@ footer a { color: var(--primary); }
       <a class="btn filled wide" href="moto-buttons.apk" download="moto-buttons.apk">
         <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm14-11h-4V3H9v6H5l7 7 7-7z"/></svg>Download the app
       </a>
+      <p class="small" id="appVersion" style="text-align:center;margin:8px 0 0" hidden></p>
       <ol class="taps">
         <li><span>When the download finishes, tap <b class="ui">Open</b> (or open <b class="ui">moto-buttons.apk</b> from Downloads).</span></li>
         <li><span>If Android says Chrome is not allowed to install apps, tap <b class="ui">Settings</b>, switch on <b class="ui">Allow from this source</b>, then go back.</span></li>
@@ -246,6 +247,13 @@ footer a { color: var(--primary); }
     document.getElementById('openApp').href =
       'intent://open#Intent;scheme=motobuttons;package=com.bush.motobuttons;S.browser_fallback_url=' + fallback + ';end';
   }
+  // app.json is written by each app release.
+  fetch('app.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (app) {
+    if (!app) return;
+    var label = document.getElementById('appVersion');
+    label.textContent = 'Version ' + app.version;
+    label.hidden = false;
+  }).catch(function () {});
   show(0);
 })();
 </script>
