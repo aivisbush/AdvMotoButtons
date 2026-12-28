@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moto Buttons app mockup</title>
+<!-- Self-contained: open in a browser, no server or internet needed. A drawing of app 1.9, not the app itself. -->
+<style>
+body{margin:0;background:#E1E2E8;color:#191C20;font-family:Roboto,system-ui,sans-serif}
+header{padding:24px 32px 0}
+header h1{margin:0;font-size:24px;font-weight:400}
+header p{margin:4px 0 0;font-size:14px;color:#43474E}
+main{display:flex;flex-wrap:wrap;gap:32px;padding:24px 32px 48px;align-items:flex-start}
+figure{margin:0;scroll-margin:16px}
+figcaption{padding:0 0 8px;font-size:14px;font-weight:500}
+.screen{border-radius:16px;overflow:hidden;box-shadow:0 1px 4px #0004}
+figure:target .screen{outline:4px solid #3A608F}
+.screen a{color:#3A608F}
+.screen button,.screen input{font-family:inherit}
+.screen button{cursor:pointer}
+.screen :focus-visible{outline:2px solid #3A608F;outline-offset:1px}
+</style>
+</head>
+<body>
+<header>
+<h1>Moto Buttons app mockup</h1>
+<p>Tap the controls to try them. Buttons that open a window jump to that window; nothing here talks to a controller.</p>
+</header>
+<main></main>
+<template data-screen="Main" data-title="C3, settings closed (default)">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F8F9FF; color: #191C20; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; overflow-y: auto">
+  <div style="padding: 14px 16px 12px">
+    <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Moto Buttons</h1>
+    <div style="color: #43474E">Controller update  ·  v1.9</div>
+  </div>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section style="background: #F8F9FF; border: 1px solid #C3C7CF; border-radius: 12px; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 28px">
+        <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Controller</h2>
+        <div style="display: flex; align-items: center; gap: 4px"><span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: #D3E4FF; color: #001C38; font-size: 12px; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #3A608F"></span>Connected</span><button type="button" aria-label="Search again" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 22px; background: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A608F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"></path><path d="M20 5v6h-6"></path></svg></button></div>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px">
+        <dt style="color: #43474E">Bluetooth name</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT7</dd>
+        <dt style="color: #43474E">Model</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT</dd>
+        <dt style="color: #43474E">ID</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">7</dd>
+        <dt style="color: #43474E">Board</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">ESP32-C3</dd>
+        <dt style="color: #43474E">Firmware</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">2.5.4</dd>
+      </dl>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleOpen }}" aria-expanded="{{ open }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 500">Settings</span>
+          <sc-if value="{{ closed }}"><span style="font-size: 14px; line-height: 20px; color: #43474E">{{ summary }}</span></sc-if>
+        </span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ chevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ open }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-weight: 500">Mode</div>
+        <div style="display: flex; border: 1px solid #73777F; border-radius: 24px; overflow: hidden">
+          <sc-for list="{{ modes }}" as="m">
+            <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1 1 0; height: 42px; padding: 0; border: 0; border-left: {{ m.line }}; background: {{ m.bg }}; color: #191C20; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px">
+              <span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: {{ m.led }}"></span>{{ m.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; height: 44px">
+        <label for="Main-bright" style="font-weight: 500">LED</label>
+        <input id="Main-bright" type="range" aria-label="LED brightness" min="0" max="100" step="5" value="{{ bright }}" onChange="{{ setBright }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #3A608F">
+        <span style="min-width: 36px; text-align: right; color: #43474E">{{ brightText }}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500">Mounting</span><span style="font-size: 12px; line-height: 16px; color: #43474E">Buttons, seen from the joystick</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ mounts }}" as="o">
+            <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 60px; padding: 0; border-radius: 12px; border: {{ o.border }}; background: {{ o.bg }}; color: #191C20; font-size: 12px; line-height: 16px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40" fill="#3A608F">
+                <circle cx="{{ o.jx }}" cy="{{ o.jy }}" r="8" fill="none" stroke="#3A608F" stroke-width="3"></circle>
+                <circle cx="{{ o.x1 }}" cy="{{ o.y1 }}" r="3.5"></circle>
+                <circle cx="{{ o.x2 }}" cy="{{ o.y2 }}" r="3.5"></circle>
+                <circle cx="{{ o.x3 }}" cy="{{ o.y3 }}" r="3.5"></circle>
+              </svg>{{ o.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; border-top: 1px solid #C3C7CF; padding-top: 12px">
+        <a href="#Defaults" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Defaults</a>
+        <a href="#Restart" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Restart</a>
+      </div>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; margin-bottom: -8px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleAdv }}" aria-expanded="{{ adv }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; font-size: 14px; line-height: 20px; font-weight: 500">Advanced settings</span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ advChevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ adv }}">
+      <div style="display: flex; gap: 8px; padding-bottom: 8px">
+        <a href="#Name" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change name</a>
+        <a href="#Ident" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change ID</a>
+        <a href="#Reset" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #BA1A1A; color: #BA1A1A; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Factory reset</a>
+      </div>
+      </sc-if>
+      </div>
+      </div>
+      </sc-if>
+      </div>
+    </section>
+
+    <section style="border: 1px solid #C3C7CF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Firmware</h2>
+      <div style="font-size: 16px; line-height: 24px">Up to date (v2.5.4).</div>
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">ESP32-C3  ·  Latest release: v2.5.4</div>
+      <button type="button" style="align-self: flex-start; margin-top: 8px; height: 44px; padding: 0 20px; border: 1px solid #73777F; border-radius: 22px; background: none; color: #3A608F; font-size: 14px; font-weight: 500">Reinstall v2.5.4</button>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">DMD2 support</h2>
+      <div>Off. DMD2 finds the controller only under the name DMD-Remote3.</div>
+      <a href="#Dmd" style="align-self: flex-start; margin-top: 8px; height: 44px; box-sizing: border-box; padding: 0 20px; border: 1px solid #73777F; border-radius: 22px; color: #3A608F; font-size: 14px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Enable DMD2 support</a>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">LVM GEO support</h2>
+      <div>Ready. In OsmAnd mode, button C centres LVM GEO's map on your position.</div>
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">Keep this app installed: removing it switches this off.</div>
+    </section>
+  </div>
+</div>
+</template>
+<template data-screen="Open" data-title="C3, settings open">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F8F9FF; color: #191C20; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; overflow-y: auto">
+  <div style="padding: 14px 16px 12px">
+    <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Moto Buttons</h1>
+    <div style="color: #43474E">Controller update  ·  v1.9</div>
+  </div>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section style="background: #F8F9FF; border: 1px solid #C3C7CF; border-radius: 12px; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 28px">
+        <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Controller</h2>
+        <div style="display: flex; align-items: center; gap: 4px"><span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: #D3E4FF; color: #001C38; font-size: 12px; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #3A608F"></span>Connected</span><button type="button" aria-label="Search again" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 22px; background: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A608F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"></path><path d="M20 5v6h-6"></path></svg></button></div>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px">
+        <dt style="color: #43474E">Bluetooth name</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT7</dd>
+        <dt style="color: #43474E">Model</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT</dd>
+        <dt style="color: #43474E">ID</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">7</dd>
+        <dt style="color: #43474E">Board</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">ESP32-C3</dd>
+        <dt style="color: #43474E">Firmware</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">2.5.4</dd>
+      </dl>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleOpen }}" aria-expanded="{{ open }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 500">Settings</span>
+          <sc-if value="{{ closed }}"><span style="font-size: 14px; line-height: 20px; color: #43474E">{{ summary }}</span></sc-if>
+        </span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ chevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ open }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-weight: 500">Mode</div>
+        <div style="display: flex; border: 1px solid #73777F; border-radius: 24px; overflow: hidden">
+          <sc-for list="{{ modes }}" as="m">
+            <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1 1 0; height: 42px; padding: 0; border: 0; border-left: {{ m.line }}; background: {{ m.bg }}; color: #191C20; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px">
+              <span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: {{ m.led }}"></span>{{ m.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; height: 44px">
+        <label for="Open-bright" style="font-weight: 500">LED</label>
+        <input id="Open-bright" type="range" aria-label="LED brightness" min="0" max="100" step="5" value="{{ bright }}" onChange="{{ setBright }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #3A608F">
+        <span style="min-width: 36px; text-align: right; color: #43474E">{{ brightText }}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500">Mounting</span><span style="font-size: 12px; line-height: 16px; color: #43474E">Buttons, seen from the joystick</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ mounts }}" as="o">
+            <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 60px; padding: 0; border-radius: 12px; border: {{ o.border }}; background: {{ o.bg }}; color: #191C20; font-size: 12px; line-height: 16px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40" fill="#3A608F">
+                <circle cx="{{ o.jx }}" cy="{{ o.jy }}" r="8" fill="none" stroke="#3A608F" stroke-width="3"></circle>
+                <circle cx="{{ o.x1 }}" cy="{{ o.y1 }}" r="3.5"></circle>
+                <circle cx="{{ o.x2 }}" cy="{{ o.y2 }}" r="3.5"></circle>
+                <circle cx="{{ o.x3 }}" cy="{{ o.y3 }}" r="3.5"></circle>
+              </svg>{{ o.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; border-top: 1px solid #C3C7CF; padding-top: 12px">
+        <a href="#Defaults" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Defaults</a>
+        <a href="#Restart" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Restart</a>
+      </div>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; margin-bottom: -8px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleAdv }}" aria-expanded="{{ adv }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; font-size: 14px; line-height: 20px; font-weight: 500">Advanced settings</span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ advChevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ adv }}">
+      <div style="display: flex; gap: 8px; padding-bottom: 8px">
+        <a href="#Name" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change name</a>
+        <a href="#Ident" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change ID</a>
+        <a href="#Reset" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #BA1A1A; color: #BA1A1A; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Factory reset</a>
+      </div>
+      </sc-if>
+      </div>
+      </div>
+      </sc-if>
+      </div>
+    </section>
+
+    <section style="border: 1px solid #C3C7CF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Firmware</h2>
+      <div style="font-size: 16px; line-height: 24px">Up to date (v2.5.4).</div>
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">ESP32-C3  ·  Latest release: v2.5.4</div>
+      <button type="button" style="align-self: flex-start; margin-top: 8px; height: 44px; padding: 0 20px; border: 1px solid #73777F; border-radius: 22px; background: none; color: #3A608F; font-size: 14px; font-weight: 500">Reinstall v2.5.4</button>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">DMD2 support</h2>
+      <div>Off. DMD2 finds the controller only under the name DMD-Remote3.</div>
+      <a href="#Dmd" style="align-self: flex-start; margin-top: 8px; height: 44px; box-sizing: border-box; padding: 0 20px; border: 1px solid #73777F; border-radius: 22px; color: #3A608F; font-size: 14px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Enable DMD2 support</a>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">LVM GEO support</h2>
+      <div>Ready. In OsmAnd mode, button C centres LVM GEO's map on your position.</div>
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">Keep this app installed: removing it switches this off.</div>
+    </section>
+  </div>
+</div>
+</template>
+<template data-screen="Advanced" data-title="C3, advanced settings open">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F8F9FF; color: #191C20; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; overflow-y: auto">
+  <div style="padding: 14px 16px 12px">
+    <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Moto Buttons</h1>
+    <div style="color: #43474E">Controller update  ·  v1.9</div>
+  </div>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section style="background: #F8F9FF; border: 1px solid #C3C7CF; border-radius: 12px; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 28px">
+        <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Controller</h2>
+        <div style="display: flex; align-items: center; gap: 4px"><span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: #D3E4FF; color: #001C38; font-size: 12px; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #3A608F"></span>Connected</span><button type="button" aria-label="Search again" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 22px; background: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A608F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"></path><path d="M20 5v6h-6"></path></svg></button></div>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px">
+        <dt style="color: #43474E">Bluetooth name</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT7</dd>
+        <dt style="color: #43474E">Model</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT</dd>
+        <dt style="color: #43474E">ID</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">7</dd>
+        <dt style="color: #43474E">Board</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">ESP32-C3</dd>
+        <dt style="color: #43474E">Firmware</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">2.5.4</dd>
+      </dl>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleOpen }}" aria-expanded="{{ open }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 500">Settings</span>
+          <sc-if value="{{ closed }}"><span style="font-size: 14px; line-height: 20px; color: #43474E">{{ summary }}</span></sc-if>
+        </span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ chevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ open }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-weight: 500">Mode</div>
+        <div style="display: flex; border: 1px solid #73777F; border-radius: 24px; overflow: hidden">
+          <sc-for list="{{ modes }}" as="m">
+            <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1 1 0; height: 42px; padding: 0; border: 0; border-left: {{ m.line }}; background: {{ m.bg }}; color: #191C20; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px">
+              <span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: {{ m.led }}"></span>{{ m.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; height: 44px">
+        <label for="Advanced-bright" style="font-weight: 500">LED</label>
+        <input id="Advanced-bright" type="range" aria-label="LED brightness" min="0" max="100" step="5" value="{{ bright }}" onChange="{{ setBright }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #3A608F">
+        <span style="min-width: 36px; text-align: right; color: #43474E">{{ brightText }}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500">Mounting</span><span style="font-size: 12px; line-height: 16px; color: #43474E">Buttons, seen from the joystick</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ mounts }}" as="o">
+            <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 60px; padding: 0; border-radius: 12px; border: {{ o.border }}; background: {{ o.bg }}; color: #191C20; font-size: 12px; line-height: 16px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40" fill="#3A608F">
+                <circle cx="{{ o.jx }}" cy="{{ o.jy }}" r="8" fill="none" stroke="#3A608F" stroke-width="3"></circle>
+                <circle cx="{{ o.x1 }}" cy="{{ o.y1 }}" r="3.5"></circle>
+                <circle cx="{{ o.x2 }}" cy="{{ o.y2 }}" r="3.5"></circle>
+                <circle cx="{{ o.x3 }}" cy="{{ o.y3 }}" r="3.5"></circle>
+              </svg>{{ o.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; border-top: 1px solid #C3C7CF; padding-top: 12px">
+        <a href="#Defaults" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Defaults</a>
+        <a href="#Restart" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Restart</a>
+      </div>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; margin-bottom: -8px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleAdv }}" aria-expanded="{{ adv }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; font-size: 14px; line-height: 20px; font-weight: 500">Advanced settings</span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ advChevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ adv }}">
+      <div style="display: flex; gap: 8px; padding-bottom: 8px">
+        <a href="#Name" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change name</a>
+        <a href="#Ident" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change ID</a>
+        <a href="#Reset" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #BA1A1A; color: #BA1A1A; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Factory reset</a>
+      </div>
+      </sc-if>
+      </div>
+      </div>
+      </sc-if>
+      </div>
+    </section>
+
+    <section style="border: 1px solid #C3C7CF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Firmware</h2>
+      <div style="font-size: 16px; line-height: 24px">Up to date (v2.5.4).</div>
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">ESP32-C3  ·  Latest release: v2.5.4</div>
+      <button type="button" style="align-self: flex-start; margin-top: 8px; height: 44px; padding: 0 20px; border: 1px solid #73777F; border-radius: 22px; background: none; color: #3A608F; font-size: 14px; font-weight: 500">Reinstall v2.5.4</button>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">DMD2 support</h2>
+      <div>Off. DMD2 finds the controller only under the name DMD-Remote3.</div>
+      <a href="#Dmd" style="align-self: flex-start; margin-top: 8px; height: 44px; box-sizing: border-box; padding: 0 20px; border: 1px solid #73777F; border-radius: 22px; color: #3A608F; font-size: 14px; font-weight: 500; text-decoration: none; display: flex; align-items: center">Enable DMD2 support</a>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">LVM GEO support</h2>
+      <div>Ready. In OsmAnd mode, button C centres LVM GEO's map on your position.</div>
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">Keep this app installed: removing it switches this off.</div>
+    </section>
+  </div>
+</div>
+</template>
+<template data-screen="Oled" data-title="OLED board, settings open">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F8F9FF; color: #191C20; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; overflow-y: auto">
+  <div style="padding: 14px 16px 12px">
+    <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Moto Buttons</h1>
+    <div style="color: #43474E">Controller update  ·  v1.9</div>
+  </div>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section style="background: #F8F9FF; border: 1px solid #C3C7CF; border-radius: 12px; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 28px">
+        <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Controller</h2>
+        <div style="display: flex; align-items: center; gap: 4px"><span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: #D3E4FF; color: #001C38; font-size: 12px; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #3A608F"></span>Connected</span><button type="button" aria-label="Search again" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 22px; background: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A608F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"></path><path d="M20 5v6h-6"></path></svg></button></div>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px">
+        <dt style="color: #43474E">Bluetooth name</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT3</dd>
+        <dt style="color: #43474E">Model</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT</dd>
+        <dt style="color: #43474E">ID</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">3</dd>
+        <dt style="color: #43474E">Board</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">ESP32-C3 OLED</dd>
+        <dt style="color: #43474E">Firmware</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">2.5.4</dd>
+      </dl>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleOpen }}" aria-expanded="{{ open }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 500">Settings</span>
+          <sc-if value="{{ closed }}"><span style="font-size: 14px; line-height: 20px; color: #43474E">{{ summary }}</span></sc-if>
+        </span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ chevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ open }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-weight: 500">Mode</div>
+        <div style="display: flex; border: 1px solid #73777F; border-radius: 24px; overflow: hidden">
+          <sc-for list="{{ modes }}" as="m">
+            <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1 1 0; height: 42px; padding: 0; border: 0; border-left: {{ m.line }}; background: {{ m.bg }}; color: #191C20; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px">
+              {{ m.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; height: 44px">
+        <label for="Oled-bright" style="font-weight: 500">Screen</label>
+        <input id="Oled-bright" type="range" aria-label="Screen brightness" min="5" max="100" step="5" value="{{ bright }}" onChange="{{ setBright }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #3A608F">
+        <span style="min-width: 36px; text-align: right; color: #43474E">{{ brightText }}</span><button type="button" onClick="{{ toggle }}" aria-pressed="{{ on }}" aria-label="Screen on" style="flex: none; width: 52px; height: 32px; box-sizing: border-box; padding: 0 4px; border: 2px solid #3A608F; border-radius: 16px; background: {{ track }}; display: flex; align-items: center; justify-content: {{ side }}"><span style="width: 20px; height: 20px; border-radius: 50%; background: {{ thumb }}"></span></button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500">Mounting</span><span style="font-size: 12px; line-height: 16px; color: #43474E">Buttons, seen from the joystick</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ mounts }}" as="o">
+            <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 60px; padding: 0; border-radius: 12px; border: {{ o.border }}; background: {{ o.bg }}; color: #191C20; font-size: 12px; line-height: 16px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40" fill="#3A608F">
+                <circle cx="{{ o.jx }}" cy="{{ o.jy }}" r="8" fill="none" stroke="#3A608F" stroke-width="3"></circle>
+                <circle cx="{{ o.x1 }}" cy="{{ o.y1 }}" r="3.5"></circle>
+                <circle cx="{{ o.x2 }}" cy="{{ o.y2 }}" r="3.5"></circle>
+                <circle cx="{{ o.x3 }}" cy="{{ o.y3 }}" r="3.5"></circle>
+              </svg>{{ o.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; border-top: 1px solid #C3C7CF; padding-top: 12px">
+        <a href="#Defaults" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Defaults</a>
+        <a href="#Restart" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Restart</a>
+      </div>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; margin-bottom: -8px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleAdv }}" aria-expanded="{{ adv }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; font-size: 14px; line-height: 20px; font-weight: 500">Advanced settings</span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ advChevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ adv }}">
+      <div style="display: flex; gap: 8px; padding-bottom: 8px">
+        <a href="#Name" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change name</a>
+        <a href="#Ident" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change ID</a>
+        <a href="#Reset" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #BA1A1A; color: #BA1A1A; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Factory reset</a>
+      </div>
+      </sc-if>
+      </div>
+      </div>
+      </sc-if>
+      </div>
+    </section>
+  </div>
+</div>
+</template>
+<template data-screen="Several" data-title="Two controllers paired">
+<div style="width: 390px; height: 620px; box-sizing: border-box; background: #F8F9FF; color: #191C20; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; overflow-y: auto">
+  <div style="padding: 14px 16px 12px">
+    <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Moto Buttons</h1>
+    <div style="color: #43474E">Controller update  ·  v1.9</div>
+  </div>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section style="background: #F8F9FF; border: 1px solid #C3C7CF; border-radius: 12px; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 28px">
+        <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Controller</h2>
+        <div style="display: flex; align-items: center; gap: 4px"><span style="font-size: 12px; font-weight: 500; color: #43474E">2 found</span><button type="button" aria-label="Search again" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 22px; background: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A608F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"></path><path d="M20 5v6h-6"></path></svg></button></div>
+      </div>
+      <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+        <legend style="padding: 0 0 8px; color: #43474E">Choose the one to set up or update:</legend>
+        <sc-for list="{{ items }}" as="c">
+          <label style="display: flex; align-items: center; gap: 12px; min-height: 60px; box-sizing: border-box; padding: 8px 12px; border-radius: 12px; border: {{ c.border }}; background: #F8F9FF; cursor: pointer">
+            <input type="radio" name="Several-controller" checked="{{ c.on }}" onChange="{{ c.pick }}" style="width: 20px; height: 20px; margin: 0; accent-color: #3A608F">
+            <span style="display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 24px; font-weight: 500">ID {{ c.id }}</span><span style="color: #43474E">{{ c.board }}</span></span>
+          </label>
+        </sc-for>
+      </fieldset>
+      <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px">
+        <dt style="color: #43474E">Bluetooth name</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">{{ sel.name }}</dd>
+        <dt style="color: #43474E">Model</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT</dd>
+        <dt style="color: #43474E">ID</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">{{ sel.id }}</dd>
+        <dt style="color: #43474E">Board</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">{{ sel.board }}</dd>
+        <dt style="color: #43474E">Firmware</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">{{ sel.fw }}</dd>
+      </dl>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" aria-expanded="false" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 500">Settings</span>
+          <span style="font-size: 14px; line-height: 20px; color: #43474E">{{ sel.summary }}</span>
+        </span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+      </div>
+    </section>
+  </div>
+</div>
+</template>
+<template data-screen="Available" data-title="New firmware available, DMD2 on">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F8F9FF; color: #191C20; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; overflow-y: auto">
+  <div style="padding: 14px 16px 12px">
+    <h1 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 400">Moto Buttons</h1>
+    <div style="color: #43474E">Controller update  ·  v1.9</div>
+  </div>
+  <div style="padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <section style="background: #D3E4FF; color: #001C38; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Firmware update available</h2>
+      <div style="font-size: 22px; line-height: 28px">v2.5.4  →  v2.5.5</div>
+      <div>Takes about a minute and a half. Your settings stay.</div>
+      <a href="#Update" style="margin-top: 12px; height: 48px; border-radius: 24px; background: #3A608F; color: #FFFFFF; font-size: 14px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Update to v2.5.5</a>
+    </section>
+
+    <section style="background: #F8F9FF; border: 1px solid #C3C7CF; border-radius: 12px; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 28px">
+        <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">Controller</h2>
+        <div style="display: flex; align-items: center; gap: 4px"><span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; background: #D3E4FF; color: #001C38; font-size: 12px; font-weight: 500"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #3A608F"></span>Connected</span><button type="button" aria-label="Search again" style="width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 22px; background: none; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3A608F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"></path><path d="M20 5v6h-6"></path></svg></button></div>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px">
+        <dt style="color: #43474E">Bluetooth name</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">DMD-Remote3</dd>
+        <dt style="color: #43474E">Model</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">Bush Moto BT</dd>
+        <dt style="color: #43474E">ID</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">7</dd>
+        <dt style="color: #43474E">Board</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">ESP32-C3</dd>
+        <dt style="color: #43474E">Firmware</dt>
+        <dd style="margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere">2.5.4</dd>
+      </dl>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleOpen }}" aria-expanded="{{ open }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 500">Settings</span>
+          <sc-if value="{{ closed }}"><span style="font-size: 14px; line-height: 20px; color: #43474E">{{ summary }}</span></sc-if>
+        </span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ chevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ open }}">
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-weight: 500">Mode</div>
+        <div style="display: flex; border: 1px solid #73777F; border-radius: 24px; overflow: hidden">
+          <sc-for list="{{ modes }}" as="m">
+            <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1 1 0; height: 42px; padding: 0; border: 0; border-left: {{ m.line }}; background: {{ m.bg }}; color: #191C20; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 6px">
+              <span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: {{ m.led }}"></span>{{ m.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; height: 44px">
+        <label for="Available-bright" style="font-weight: 500">LED</label>
+        <input id="Available-bright" type="range" aria-label="LED brightness" min="0" max="100" step="5" value="{{ bright }}" onChange="{{ setBright }}" style="flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #3A608F">
+        <span style="min-width: 36px; text-align: right; color: #43474E">{{ brightText }}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500">Mounting</span><span style="font-size: 12px; line-height: 16px; color: #43474E">Buttons, seen from the joystick</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ mounts }}" as="o">
+            <button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 60px; padding: 0; border-radius: 12px; border: {{ o.border }}; background: {{ o.bg }}; color: #191C20; font-size: 12px; line-height: 16px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40" fill="#3A608F">
+                <circle cx="{{ o.jx }}" cy="{{ o.jy }}" r="8" fill="none" stroke="#3A608F" stroke-width="3"></circle>
+                <circle cx="{{ o.x1 }}" cy="{{ o.y1 }}" r="3.5"></circle>
+                <circle cx="{{ o.x2 }}" cy="{{ o.y2 }}" r="3.5"></circle>
+                <circle cx="{{ o.x3 }}" cy="{{ o.y3 }}" r="3.5"></circle>
+              </svg>{{ o.name }}
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; border-top: 1px solid #C3C7CF; padding-top: 12px">
+        <a href="#Defaults" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Defaults</a>
+        <a href="#Restart" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; background: #D8E3F8; color: #111C2B; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Restart</a>
+      </div>
+      <div style="border-top: 1px solid #C3C7CF; padding-top: 4px; margin-bottom: -8px; display: flex; flex-direction: column; gap: 4px">
+      <button type="button" onClick="{{ toggleAdv }}" aria-expanded="{{ adv }}" style="margin: 0 -8px; padding: 0 8px; min-height: 44px; border: 0; border-radius: 8px; background: none; color: #191C20; text-align: left; display: flex; align-items: center; gap: 12px">
+        <span style="flex: 1; font-size: 14px; line-height: 20px; font-weight: 500">Advanced settings</span>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ advChevron }}"></path></svg>
+      </button>
+      <sc-if value="{{ adv }}">
+      <div style="display: flex; gap: 8px; padding-bottom: 8px">
+        <a href="#Name" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change name</a>
+        <a href="#Ident" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #73777F; color: #3A608F; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Change ID</a>
+        <a href="#Reset" style="flex: 1 1 0; height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #BA1A1A; color: #BA1A1A; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Factory reset</a>
+      </div>
+      </sc-if>
+      </div>
+      </div>
+      </sc-if>
+      </div>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">DMD2 support</h2>
+      <div>Ready. DMD2 sees the controller as DMD Remote 3.</div>
+    </section>
+
+    <section style="background: #E6E8EE; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500">LVM GEO support</h2>
+      <div>Ready. In OsmAnd mode, button C centres LVM GEO's map on your position.</div>
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">Keep this app installed: removing it switches this off.</div>
+    </section>
+  </div>
+</div>
+</template>
+<template data-screen="Update" data-title="Update confirmation">
+<div style="width: 390px; height: 640px; box-sizing: border-box; background: #7E8185; padding: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #43474E; display: flex; align-items: center">
+  <div style="width: 100%; box-sizing: border-box; background: #E6E8EE; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #191C20">Update firmware?</h1>
+    <div>Install v2.5.5 on DMD-Remote3 (ID 7)?</div>
+    <div>Keep the phone close and the controller powered until it restarts, about a minute and a half.</div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <a href="#Available" style="height: 44px; padding: 0 12px; display: flex; align-items: center; color: #3A608F; font-weight: 500; text-decoration: none">Cancel</a>
+      <button type="button" style="height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #3A608F; color: #FFFFFF; font-size: 14px; font-weight: 500">Update</button>
+    </div>
+  </div>
+</div>
+</template>
+<template data-screen="Name" data-title="Change name">
+<div style="width: 390px; height: 700px; box-sizing: border-box; background: #7E8185; padding: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #43474E; display: flex; align-items: center">
+  <div style="width: 100%; box-sizing: border-box; background: #E6E8EE; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #191C20">Change name</h1>
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column">
+      <legend style="padding: 0 0 4px">Bluetooth name of this controller</legend>
+      <sc-for list="{{ options }}" as="p">
+        <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer">
+          <input type="radio" name="Name-kind" checked="{{ p.on }}" onChange="{{ p.pick }}" style="width: 20px; height: 20px; margin: 0; accent-color: #3A608F">
+          <span style="display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px; color: #191C20">{{ p.label }}</span><span>{{ p.value }}</span></span>
+        </label>
+      </sc-for>
+    </fieldset>
+    <sc-if value="{{ custom }}">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="Name-name" style="font-size: 12px; line-height: 16px; color: #43474E">Custom name</label>
+      <input id="Name-name" type="text" value="{{ text }}" onChange="{{ type }}" style="height: 56px; box-sizing: border-box; width: 100%; border: 1px solid #73777F; border-radius: 4px; background: #F8F9FF; padding: 0 16px; font-size: 16px; color: #191C20">
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">Up to 29 letters, digits and signs</div>
+    </div>
+    </sc-if>
+    <div>After saving, pair the controller again to see the new name on the phone.</div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <a href="#Advanced" style="height: 44px; padding: 0 12px; display: flex; align-items: center; color: #3A608F; font-weight: 500; text-decoration: none">Cancel</a>
+      <button type="button" style="height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: #3A608F; color: #FFFFFF; font-size: 14px; font-weight: 500">Save</button>
+    </div>
+  </div>
+</div>
+</template>
+<template data-screen="Ident" data-title="Change ID">
+<div style="width: 390px; height: 640px; box-sizing: border-box; background: #7E8185; padding: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #43474E; display: flex; align-items: center">
+  <div style="width: 100%; box-sizing: border-box; background: #E6E8EE; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #191C20">Change ID</h1>
+    <div>The ID tells your controllers apart. It stays after updates and a factory reset.</div>
+    <div>The default Bluetooth name ends with it, for example Bush Moto BT7.</div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="Ident-cid" style="font-size: 12px; line-height: 16px; color: #43474E">Controller ID</label>
+      <input id="Ident-cid" type="text" value="{{ id }}" onChange="{{ typeId }}" style="height: 56px; box-sizing: border-box; width: 100%; border: 1px solid #73777F; border-radius: 4px; background: #F8F9FF; padding: 0 16px; font-size: 16px; color: #191C20">
+      <div style="font-size: 12px; line-height: 16px; color: #43474E">Up to 12 letters, digits, dots, dashes or underscores. Leave empty to clear it.</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="Ident-pw" style="font-size: 12px; line-height: 16px; color: #43474E">Master password</label>
+      <input id="Ident-pw" type="password" value="{{ pw }}" onChange="{{ typePw }}" style="height: 56px; box-sizing: border-box; width: 100%; border: 1px solid #73777F; border-radius: 4px; background: #F8F9FF; padding: 0 16px; font-size: 16px; color: #191C20">
+      
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <a href="#Advanced" style="height: 44px; padding: 0 12px; display: flex; align-items: center; color: #3A608F; font-weight: 500; text-decoration: none">Cancel</a>
+      <button type="button" style="height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: #3A608F; color: #FFFFFF; font-size: 14px; font-weight: 500">Save</button>
+    </div>
+  </div>
+</div>
+</template>
+<template data-screen="Dmd" data-title="Enable DMD2 support">
+<div style="width: 390px; height: 640px; box-sizing: border-box; background: #7E8185; padding: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #43474E; display: flex; align-items: center">
+  <div style="width: 100%; box-sizing: border-box; background: #E6E8EE; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #191C20">Enable DMD2 support?</h1>
+    <div>The Bluetooth name changes from Bush Moto BT7 to DMD-Remote3.</div>
+    <div>Afterwards, forget the controller in Bluetooth settings and pair it again.</div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <a href="#Main" style="height: 44px; padding: 0 12px; display: flex; align-items: center; color: #3A608F; font-weight: 500; text-decoration: none">Cancel</a>
+      <button type="button" style="height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #3A608F; color: #FFFFFF; font-size: 14px; font-weight: 500">Enable</button>
+    </div>
+  </div>
+</div>
+</template>
+<template data-screen="Defaults" data-title="Defaults confirmation">
+<div style="width: 390px; height: 640px; box-sizing: border-box; background: #7E8185; padding: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #43474E; display: flex; align-items: center">
+  <div style="width: 100%; box-sizing: border-box; background: #E6E8EE; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #191C20">Restore defaults?</h1>
+    <div>Mode goes back to DMD2, brightness to full and mounting to buttons on the right.</div>
+    <div>The name, ID and paired phones stay.</div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <a href="#Open" style="height: 44px; padding: 0 12px; display: flex; align-items: center; color: #3A608F; font-weight: 500; text-decoration: none">Cancel</a>
+      <button type="button" style="height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #3A608F; color: #FFFFFF; font-size: 14px; font-weight: 500">Restore</button>
+    </div>
+  </div>
+</div>
+</template>
+<template data-screen="Restart" data-title="Restart confirmation">
+<div style="width: 390px; height: 640px; box-sizing: border-box; background: #7E8185; padding: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #43474E; display: flex; align-items: center">
+  <div style="width: 100%; box-sizing: border-box; background: #E6E8EE; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #191C20">Restart the controller?</h1>
+    <div>The buttons stop working for a few seconds, then the controller connects again by itself.</div>
+    <div>All settings stay.</div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <a href="#Open" style="height: 44px; padding: 0 12px; display: flex; align-items: center; color: #3A608F; font-weight: 500; text-decoration: none">Cancel</a>
+      <button type="button" style="height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #3A608F; color: #FFFFFF; font-size: 14px; font-weight: 500">Restart</button>
+    </div>
+  </div>
+</div>
+</template>
+<template data-screen="Reset" data-title="Factory reset confirmation">
+<div style="width: 390px; height: 640px; box-sizing: border-box; background: #7E8185; padding: 24px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #43474E; display: flex; align-items: center">
+  <div style="width: 100%; box-sizing: border-box; background: #E6E8EE; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; color: #191C20">Factory reset?</h1>
+    <div>This clears the mode, brightness, mounting and all paired phones. The Bluetooth name goes back to Bush Moto BT7. The controller ID stays.</div>
+    <div>Afterwards, forget the controller in Bluetooth settings and pair it again. If you use DMD2, enable DMD2 support again too.</div>
+    <div style="display: flex; justify-content: flex-end; gap: 8px">
+      <a href="#Advanced" style="height: 44px; padding: 0 12px; display: flex; align-items: center; color: #3A608F; font-weight: 500; text-decoration: none">Cancel</a>
+      <button type="button" style="height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #BA1A1A; color: #FFFFFF; font-size: 14px; font-weight: 500">Reset</button>
+    </div>
+  </div>
+</div>
+</template>
+<script>
+class DCLogic {
+  setState(change) { Object.assign(this.state, change); this.redraw(); }
+}
+const components = {
+Main: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'DMD2', bright: 80, mount: 'Right', open: false, adv: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const modes = [['DMD2', '#0057FF'], ['OsmAnd', '#1E9E3A'], ['Locus', '#F07000'], ['Media', '#C400C4']].map(([name, led], i) => ({
+      name, led, on: s.mode === name, bg: s.mode === name ? '#D8E3F8' : '#F8F9FF',
+      line: i ? '1px solid #73777F' : '0', pick: () => this.setState({ mode: name })
+    }));
+    const mounts = [
+      ['Top', 20, 27, 9, 7, 20, 7, 31, 7], ['Left', 27, 20, 7, 9, 7, 20, 7, 31],
+      ['Bottom', 20, 13, 9, 33, 20, 33, 31, 33], ['Right', 13, 20, 33, 9, 33, 20, 33, 31]
+    ].map(([name, jx, jy, x1, y1, x2, y2, x3, y3]) => ({
+      name, jx, jy, x1, y1, x2, y2, x3, y3, on: s.mount === name,
+      bg: s.mount === name ? '#D8E3F8' : '#F8F9FF', border: s.mount === name ? '2px solid #3A608F' : '1px solid #C3C7CF',
+      pick: () => this.setState({ mount: name })
+    }));
+    return {
+      open: s.open, closed: !s.open, summary: s.mode + '  ·  ' + (s.bright ? 'LED ' + s.bright + '%' : 'LED off') + '  ·  buttons ' + s.mount.toLowerCase(),
+      chevron: s.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      adv: s.adv, advChevron: s.adv ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      toggleAdv: () => this.setState({ adv: !this.state.adv }),
+      toggleOpen: () => this.setState({ open: !this.state.open }),
+      modes, mounts, bright: s.bright, brightText: s.bright === 0 ? 'Off' : s.bright + '%',
+      setBright: (e) => this.setState({ bright: Number(e.target.value) })
+    };
+  }
+}
+return Component;
+})(),
+Open: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'DMD2', bright: 80, mount: 'Right', open: true, adv: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const modes = [['DMD2', '#0057FF'], ['OsmAnd', '#1E9E3A'], ['Locus', '#F07000'], ['Media', '#C400C4']].map(([name, led], i) => ({
+      name, led, on: s.mode === name, bg: s.mode === name ? '#D8E3F8' : '#F8F9FF',
+      line: i ? '1px solid #73777F' : '0', pick: () => this.setState({ mode: name })
+    }));
+    const mounts = [
+      ['Top', 20, 27, 9, 7, 20, 7, 31, 7], ['Left', 27, 20, 7, 9, 7, 20, 7, 31],
+      ['Bottom', 20, 13, 9, 33, 20, 33, 31, 33], ['Right', 13, 20, 33, 9, 33, 20, 33, 31]
+    ].map(([name, jx, jy, x1, y1, x2, y2, x3, y3]) => ({
+      name, jx, jy, x1, y1, x2, y2, x3, y3, on: s.mount === name,
+      bg: s.mount === name ? '#D8E3F8' : '#F8F9FF', border: s.mount === name ? '2px solid #3A608F' : '1px solid #C3C7CF',
+      pick: () => this.setState({ mount: name })
+    }));
+    return {
+      open: s.open, closed: !s.open, summary: s.mode + '  ·  ' + (s.bright ? 'LED ' + s.bright + '%' : 'LED off') + '  ·  buttons ' + s.mount.toLowerCase(),
+      chevron: s.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      adv: s.adv, advChevron: s.adv ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      toggleAdv: () => this.setState({ adv: !this.state.adv }),
+      toggleOpen: () => this.setState({ open: !this.state.open }),
+      modes, mounts, bright: s.bright, brightText: s.bright === 0 ? 'Off' : s.bright + '%',
+      setBright: (e) => this.setState({ bright: Number(e.target.value) })
+    };
+  }
+}
+return Component;
+})(),
+Advanced: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'DMD2', bright: 80, mount: 'Right', open: true, adv: true };
+  }
+  renderVals() {
+    const s = this.state;
+    const modes = [['DMD2', '#0057FF'], ['OsmAnd', '#1E9E3A'], ['Locus', '#F07000'], ['Media', '#C400C4']].map(([name, led], i) => ({
+      name, led, on: s.mode === name, bg: s.mode === name ? '#D8E3F8' : '#F8F9FF',
+      line: i ? '1px solid #73777F' : '0', pick: () => this.setState({ mode: name })
+    }));
+    const mounts = [
+      ['Top', 20, 27, 9, 7, 20, 7, 31, 7], ['Left', 27, 20, 7, 9, 7, 20, 7, 31],
+      ['Bottom', 20, 13, 9, 33, 20, 33, 31, 33], ['Right', 13, 20, 33, 9, 33, 20, 33, 31]
+    ].map(([name, jx, jy, x1, y1, x2, y2, x3, y3]) => ({
+      name, jx, jy, x1, y1, x2, y2, x3, y3, on: s.mount === name,
+      bg: s.mount === name ? '#D8E3F8' : '#F8F9FF', border: s.mount === name ? '2px solid #3A608F' : '1px solid #C3C7CF',
+      pick: () => this.setState({ mount: name })
+    }));
+    return {
+      open: s.open, closed: !s.open, summary: s.mode + '  ·  ' + (s.bright ? 'LED ' + s.bright + '%' : 'LED off') + '  ·  buttons ' + s.mount.toLowerCase(),
+      chevron: s.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      adv: s.adv, advChevron: s.adv ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      toggleAdv: () => this.setState({ adv: !this.state.adv }),
+      toggleOpen: () => this.setState({ open: !this.state.open }),
+      modes, mounts, bright: s.bright, brightText: s.bright === 0 ? 'Off' : s.bright + '%',
+      setBright: (e) => this.setState({ bright: Number(e.target.value) })
+    };
+  }
+}
+return Component;
+})(),
+Oled: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'DMD2', bright: 100, mount: 'Right', open: true, on: true, adv: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const modes = [['DMD2', '#0057FF'], ['OsmAnd', '#1E9E3A'], ['Locus', '#F07000'], ['Media', '#C400C4']].map(([name, led], i) => ({
+      name, led, on: s.mode === name, bg: s.mode === name ? '#D8E3F8' : '#F8F9FF',
+      line: i ? '1px solid #73777F' : '0', pick: () => this.setState({ mode: name })
+    }));
+    const mounts = [
+      ['Top', 20, 27, 9, 7, 20, 7, 31, 7], ['Left', 27, 20, 7, 9, 7, 20, 7, 31],
+      ['Bottom', 20, 13, 9, 33, 20, 33, 31, 33], ['Right', 13, 20, 33, 9, 33, 20, 33, 31]
+    ].map(([name, jx, jy, x1, y1, x2, y2, x3, y3]) => ({
+      name, jx, jy, x1, y1, x2, y2, x3, y3, on: s.mount === name,
+      bg: s.mount === name ? '#D8E3F8' : '#F8F9FF', border: s.mount === name ? '2px solid #3A608F' : '1px solid #C3C7CF',
+      pick: () => this.setState({ mount: name })
+    }));
+    return {
+      open: s.open, closed: !s.open, summary: s.mode + '  ·  ' + (s.on ? 'screen ' + s.bright + '%' : 'screen off') + '  ·  buttons ' + s.mount.toLowerCase(),
+      chevron: s.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      adv: s.adv, advChevron: s.adv ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      toggleAdv: () => this.setState({ adv: !this.state.adv }),
+      toggleOpen: () => this.setState({ open: !this.state.open }),
+      modes, mounts, bright: s.bright, brightText: s.bright + '%', on: s.on,
+      track: s.on ? '#3A608F' : '#E1E2E8', thumb: s.on ? '#FFFFFF' : '#73777F', side: s.on ? 'flex-end' : 'flex-start',
+      toggle: () => this.setState({ on: !this.state.on }),
+      setBright: (e) => this.setState({ bright: Number(e.target.value) })
+    };
+  }
+}
+return Component;
+})(),
+Several: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { i: 0 };
+  }
+  renderVals() {
+    const list = [
+      { id: '7', name: 'Bush Moto BT7', board: 'ESP32-C3', fw: '2.5.4', summary: 'DMD2  ·  LED 80%  ·  buttons right' },
+      { id: 'unknown', name: 'Bush Moto BT', board: 'ESP32-C3 OLED', fw: '2.5.4', summary: 'DMD2  ·  screen 100%  ·  buttons right' }
+    ];
+    const items = list.map((c, i) => ({
+      ...c, on: this.state.i === i, border: this.state.i === i ? '2px solid #3A608F' : '1px solid #C3C7CF',
+      pick: () => this.setState({ i })
+    }));
+    return { items, sel: list[this.state.i] };
+  }
+}
+return Component;
+})(),
+Available: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'DMD2', bright: 80, mount: 'Right', open: false, adv: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const modes = [['DMD2', '#0057FF'], ['OsmAnd', '#1E9E3A'], ['Locus', '#F07000'], ['Media', '#C400C4']].map(([name, led], i) => ({
+      name, led, on: s.mode === name, bg: s.mode === name ? '#D8E3F8' : '#F8F9FF',
+      line: i ? '1px solid #73777F' : '0', pick: () => this.setState({ mode: name })
+    }));
+    const mounts = [
+      ['Top', 20, 27, 9, 7, 20, 7, 31, 7], ['Left', 27, 20, 7, 9, 7, 20, 7, 31],
+      ['Bottom', 20, 13, 9, 33, 20, 33, 31, 33], ['Right', 13, 20, 33, 9, 33, 20, 33, 31]
+    ].map(([name, jx, jy, x1, y1, x2, y2, x3, y3]) => ({
+      name, jx, jy, x1, y1, x2, y2, x3, y3, on: s.mount === name,
+      bg: s.mount === name ? '#D8E3F8' : '#F8F9FF', border: s.mount === name ? '2px solid #3A608F' : '1px solid #C3C7CF',
+      pick: () => this.setState({ mount: name })
+    }));
+    return {
+      open: s.open, closed: !s.open, summary: s.mode + '  ·  ' + (s.bright ? 'LED ' + s.bright + '%' : 'LED off') + '  ·  buttons ' + s.mount.toLowerCase(),
+      chevron: s.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      adv: s.adv, advChevron: s.adv ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+      toggleAdv: () => this.setState({ adv: !this.state.adv }),
+      toggleOpen: () => this.setState({ open: !this.state.open }),
+      modes, mounts, bright: s.bright, brightText: s.bright === 0 ? 'Off' : s.bright + '%',
+      setBright: (e) => this.setState({ bright: Number(e.target.value) })
+    };
+  }
+}
+return Component;
+})(),
+Update: (() => {
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+return Component;
+})(),
+Name: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kind: 'standard', text: 'My controller' };
+  }
+  renderVals() {
+    const s = this.state;
+    const options = [['custom', 'Custom', 'Type your own'], ['standard', 'Default', 'Bush Moto BT7'], ['dmd2', 'DMD2', 'DMD-Remote3, needed for DMD2 support']]
+      .map(([k, label, value]) => ({ label, value, on: s.kind === k, pick: () => this.setState({ kind: k }) }));
+    return {
+      options, text: s.text, custom: s.kind === 'custom',
+      type: (e) => this.setState({ text: e.target.value.slice(0, 29) })
+    };
+  }
+}
+return Component;
+})(),
+Ident: (() => {
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { id: '7', pw: '' };
+  }
+  renderVals() {
+    return {
+      id: this.state.id, pw: this.state.pw,
+      typeId: (e) => this.setState({ id: e.target.value.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 12) }),
+      typePw: (e) => this.setState({ pw: e.target.value })
+    };
+  }
+}
+return Component;
+})(),
+Dmd: (() => {
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+return Component;
+})(),
+Defaults: (() => {
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+return Component;
+})(),
+Restart: (() => {
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+return Component;
+})(),
+Reset: (() => {
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+return Component;
+})()
+};
+
+// {{ name }} fills in a value, <sc-if value> and <sc-for list as> show and repeat parts.
+const lookup = (path, scope) => path.trim().split('.').reduce((value, key) => value == null ? value : value[key], scope);
+function fill(html, scope, handlers) {
+  const open = /<sc-(if|for)\b([^>]*)>/.exec(html);
+  if (!open)
+    return html
+      .replace(/ on(Click|Change)="\{\{(.*?)\}\}"/gi, (_, event, path) => ` data-${event.toLowerCase()}="${handlers.push(lookup(path, scope)) - 1}"`)
+      .replace(/ checked="\{\{(.*?)\}\}"/g, (_, path) => lookup(path, scope) ? ' checked' : '')
+      .replace(/\{\{(.*?)\}\}/g, (_, path) => String(lookup(path, scope)).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'));
+  const tags = new RegExp(`<(/?)sc-${open[1]}\\b[^>]*>`, 'g');
+  const start = tags.lastIndex = open.index + open[0].length;
+  let depth = 1, close;
+  while (depth && (close = tags.exec(html))) depth += close[1] ? -1 : 1;
+  const body = html.slice(start, close.index);
+  const value = lookup(/(?:value|list)="\{\{(.*?)\}\}"/.exec(open[2])[1], scope);
+  const inner = open[1] === 'if' ? (value ? fill(body, scope, handlers) : '')
+    : value.map(item => fill(body, { ...scope, [/as="(\w+)"/.exec(open[2])[1]]: item }, handlers)).join('');
+  return fill(html.slice(0, open.index), scope, handlers) + inner + fill(html.slice(close.index + close[0].length), scope, handlers);
+}
+
+// Updates the page in place, so a dragged slider or a text field keeps the focus.
+function patch(old, next) {
+  if (old.nodeType !== next.nodeType || old.nodeName !== next.nodeName) { old.replaceWith(next); return; }
+  if (old.nodeType === Node.TEXT_NODE) { if (old.data !== next.data) old.data = next.data; return; }
+  if (old.nodeType !== Node.ELEMENT_NODE) return;
+  for (const { name } of [...old.attributes]) if (!next.hasAttribute(name)) old.removeAttribute(name);
+  for (const { name, value } of next.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  if (old.nodeName === 'INPUT') {
+    if (old.type === 'radio') old.checked = next.hasAttribute('checked');
+    else if (old.value !== next.getAttribute('value')) old.value = next.getAttribute('value');
+  }
+  patchChildren(old, next);
+}
+function patchChildren(old, next) {
+  const before = [...old.childNodes], after = [...next.childNodes];
+  if (before.length !== after.length) { old.replaceChildren(...after); return; }
+  before.forEach((node, i) => patch(node, after[i]));
+}
+
+for (const template of document.querySelectorAll('template[data-screen]')) {
+  const { screen, title } = template.dataset;
+  const figure = document.createElement('figure');
+  figure.id = screen;
+  figure.innerHTML = '<figcaption></figcaption><div class="screen"></div>';
+  figure.firstChild.textContent = title;
+  document.querySelector('main').append(figure);
+  const view = figure.lastChild, component = new components[screen]({});
+  let handlers;
+  component.redraw = () => {
+    const fresh = document.createElement('template');
+    fresh.innerHTML = fill(template.innerHTML, component.renderVals(), handlers = []);
+    patchChildren(view, fresh.content);
+  };
+  const run = (event, kind) => {
+    const target = event.target.closest(`[data-${kind}]`);
+    if (target) handlers[target.dataset[kind]](event);
+  };
+  view.addEventListener('click', event => run(event, 'click'));
+  view.addEventListener('input', event => run(event, 'change'));
+  component.redraw();
+}
+if (location.hash) location.replace(location.hash);
+</script>
+</body>
+</html>

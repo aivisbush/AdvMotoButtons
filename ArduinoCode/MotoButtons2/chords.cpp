@@ -1,11 +1,11 @@
 #include "chords.h"
+#include "actions.h"
 #include "config.h"
 #include "inputs.h"
 #include "settings.h"
 #include "keymap.h"
 #include "oled.h"
 #include "led.h"
-#include "ble_hid.h"
 #include "debug.h"
 
 // Set when a chord fires; cleared once A, B and C are all released, so
@@ -43,46 +43,12 @@ static void clearCountdown()
   oledClearTransient();
 }
 
-static void factoryReset()
-{
-  debugPrintln("Clearing settings and BLE bonds...");
-  bool settingsCleared = settingsClear();
-  bool bondsCleared = bleClearBonds();
-  debugPrintf("Settings cleared: %d, BLE bonds cleared: %d\n", (int)settingsCleared, (int)bondsCleared);
-
-  oledShowTransient("Reset done", OLED_TRANSIENT_MS, OLED_PRIORITY_HIGH);
-  ledFlash(4);
-  ledWait(OLED_TRANSIENT_MS);
-  ESP.restart();
-}
-
-static void restartController()
-{
-  debugPrintln("Restarting controller...");
-  oledShowTransient("Restarting", OLED_TRANSIENT_MS, OLED_PRIORITY_HIGH);
-  delay(100);
-  ESP.restart();
-}
-
 static void cycleMode(bool connected)
 {
-  settings.mode = getNextMode(settings.mode);
-  debugPrintf("Mode advanced to %s\n", getModeName(settings.mode));
-  keymapReleaseAll();
-  settingsSave();
-  ledShowMode();
+  actionSetMode(getNextMode(settings.mode));
   // The mode screen shows the name when connected; say it anyway otherwise.
   if (!connected)
     oledShowTransient(getModeName(settings.mode), OLED_TRANSIENT_MS, OLED_PRIORITY_NORMAL);
-}
-
-static void toggleDisplay()
-{
-  settings.oledEnabled = !settings.oledEnabled;
-  keymapReleaseAll();
-  oledSetEnabled(settings.oledEnabled);
-  settingsSave();
-  debugPrintf("Display %s\n", settings.oledEnabled ? "enabled" : "disabled");
 }
 
 static void stepLedBrightness()
@@ -131,7 +97,7 @@ void chordsUpdate(bool connected)
     unsigned long heldMs = minHeld(minHeld(buttonHeldMs(BUTTON_A), buttonHeldMs(BUTTON_B)), buttonHeldMs(BUTTON_C));
     showCountdown("Reset", heldMs);
     if (heldMs >= MODE_RESET_MS)
-      factoryReset();
+      actionFactoryReset();
     return;
   }
 
@@ -140,7 +106,7 @@ void chordsUpdate(bool connected)
     unsigned long heldMs = minHeld(buttonHeldMs(BUTTON_A), buttonHeldMs(BUTTON_C));
     showCountdown("Restart", heldMs);
     if (heldMs >= MODE_RESET_MS)
-      restartController();
+      actionRestart();
     return;
   }
 
@@ -163,7 +129,7 @@ void chordsUpdate(bool connected)
       chordLatched = true;
       if (BOARD_HAS_OLED)
       {
-        toggleDisplay();
+        actionSetDisplay(!settings.oledEnabled);
       }
       else
       {

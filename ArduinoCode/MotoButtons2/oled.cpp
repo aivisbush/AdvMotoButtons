@@ -479,6 +479,13 @@ void oledSetEnabled(bool on)
   sleepPanel();
 }
 
+void oledSetContrast(uint8_t contrast)
+{
+  normalContrast = contrast;
+  if (BOARD_HAS_OLED && !dimmed)
+    oled.setContrast(contrast);
+}
+
 void oledShowBootScreen()
 {
   if (!enabled)

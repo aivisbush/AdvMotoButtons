@@ -24,6 +24,7 @@
             android:layout_height="match_parent">
 
             <LinearLayout
+                android:id="@+id/cards"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -31,7 +32,7 @@
 
                 <!-- Controller -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Material3.CardView.Filled"
+                    style="@style/Widget.Material3.CardView.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp">
@@ -40,19 +41,52 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="16dp">
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="8dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/controller"
-                            android:textAppearance="?attr/textAppearanceTitleMedium" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/controller"
+                                android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                            <TextView
+                                android:id="@+id/connectedChip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="28dp"
+                                android:background="@drawable/chip"
+                                android:drawablePadding="6dp"
+                                android:gravity="center_vertical"
+                                android:paddingHorizontal="12dp"
+                                android:textAppearance="?attr/textAppearanceLabelMedium"
+                                android:textColor="?attr/colorOnPrimaryContainer"
+                                android:visibility="gone"
+                                app:drawableStartCompat="@drawable/dot"
+                                app:drawableTint="?attr/colorPrimary" />
+
+                            <Button
+                                android:id="@+id/searchButton"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="-12dp"
+                                android:contentDescription="@string/search"
+                                app:icon="@drawable/ic_refresh"
+                                app:iconTint="?attr/colorPrimary" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/controllerStatus"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginBottom="4dp"
                             android:textAppearance="?attr/textAppearanceBodyMedium"
                             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -60,7 +94,7 @@
                             android:id="@+id/searchProgress"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginVertical="8dp"
                             android:indeterminate="true"
                             android:visibility="gone"
                             app:trackCornerRadius="4dp" />
@@ -69,42 +103,237 @@
                             android:id="@+id/controllerGroup"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp" />
-
-                        <Button
-                            android:id="@+id/searchButton"
-                            style="@style/Widget.Material3.Button.TextButton.Icon"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/search"
-                            app:icon="@drawable/ic_refresh" />
+                            android:layout_marginBottom="4dp" />
 
                         <LinearLayout
-                            android:id="@+id/configButtons"
+                            android:id="@+id/details"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
+                            android:layout_marginBottom="8dp"
+                            android:orientation="vertical"
                             android:visibility="gone">
 
-                            <Button
-                                android:id="@+id/nameButton"
-                                style="@style/Widget.Material3.Button.TextButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/change_name" />
+                            <LinearLayout android:id="@+id/nameRow" style="@style/DetailRow">
+                                <TextView style="@style/DetailLabel" android:text="@string/bluetooth_name" />
+                                <TextView android:id="@+id/nameValue" style="@style/DetailValue" />
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/modelRow" style="@style/DetailRow">
+                                <TextView style="@style/DetailLabel" android:text="@string/model" />
+                                <TextView android:id="@+id/modelValue" style="@style/DetailValue" />
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/idRow" style="@style/DetailRow">
+                                <TextView style="@style/DetailLabel" android:text="@string/id" />
+                                <TextView android:id="@+id/idValue" style="@style/DetailValue" />
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/boardRow" style="@style/DetailRow">
+                                <TextView style="@style/DetailLabel" android:text="@string/board" />
+                                <TextView android:id="@+id/boardValue" style="@style/DetailValue" />
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/versionRow" style="@style/DetailRow">
+                                <TextView style="@style/DetailLabel" android:text="@string/firmware_update" />
+                                <TextView android:id="@+id/versionValue" style="@style/DetailValue" />
+                            </LinearLayout>
+                        </LinearLayout>
 
-                            <Button
-                                android:id="@+id/idButton"
-                                style="@style/Widget.Material3.Button.TextButton"
-                                android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:id="@+id/settingsSection"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <com.google.android.material.divider.MaterialDivider
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content" />
+
+                            <LinearLayout android:id="@+id/settingsHeader" style="@style/SectionHeader">
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/settings"
+                                        android:textAppearance="?attr/textAppearanceTitleSmall" />
+                                    <TextView
+                                        android:id="@+id/settingsSummary"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:textAppearance="@style/Text.Label" />
+                                </LinearLayout>
+                                <ImageView
+                                    android:id="@+id/settingsArrow"
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_expand" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/settingsContent"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="@string/change_id" />
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <LinearLayout
+                                    android:id="@+id/valuesContent"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginBottom="4dp"
+                                        android:text="@string/mode"
+                                        android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                                    <com.google.android.material.button.MaterialButtonToggleGroup
+                                        android:id="@+id/modeGroup"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        app:selectionRequired="true"
+                                        app:singleSelection="true">
+
+                                    <Button android:id="@+id/modeDmd2" style="@style/ModeButton" android:text="@string/mode_dmd2" app:iconTint="#0057FF" />
+                                    <Button android:id="@+id/modeOsmand" style="@style/ModeButton" android:text="@string/mode_osmand" app:iconTint="#1E9E3A" />
+                                    <Button android:id="@+id/modeLocus" style="@style/ModeButton" android:text="@string/mode_locus" app:iconTint="#F07000" />
+                                    <Button android:id="@+id/modeMedia" style="@style/ModeButton" android:text="@string/mode_media" app:iconTint="#C400C4" />
+                                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="48dp"
+                                        android:layout_marginVertical="4dp"
+                                        android:gravity="center_vertical"
+                                        android:orientation="horizontal">
+
+                                        <TextView
+                                            android:id="@+id/brightnessLabel"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                                        <com.google.android.material.slider.Slider
+                                            android:id="@+id/brightnessSlider"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:stepSize="5"
+                                            android:value="100"
+                                            android:valueFrom="0"
+                                            android:valueTo="100"
+                                            app:labelBehavior="gone"
+                                            app:tickVisible="false" />
+
+                                        <TextView
+                                            android:id="@+id/brightnessText"
+                                            android:layout_width="40dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="end"
+                                            android:textAppearance="@style/Text.Label" />
+
+                                        <com.google.android.material.materialswitch.MaterialSwitch
+                                            android:id="@+id/screenSwitch"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginStart="12dp"
+                                            android:contentDescription="@string/screen" />
+                                    </LinearLayout>
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginBottom="4dp"
+                                        android:orientation="horizontal">
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:text="@string/mounting"
+                                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/mounting_hint"
+                                            android:textAppearance="?attr/textAppearanceBodySmall"
+                                            android:textColor="?attr/colorOnSurfaceVariant" />
+                                    </LinearLayout>
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginHorizontal="-4dp"
+                                        android:layout_marginBottom="8dp"
+                                        android:orientation="horizontal">
+
+                                    <Button android:id="@+id/mountTop" style="@style/MountButton" android:text="@string/mount_top" app:icon="@drawable/ic_mount_top" />
+                                    <Button android:id="@+id/mountLeft" style="@style/MountButton" android:text="@string/mount_left" app:icon="@drawable/ic_mount_left" />
+                                    <Button android:id="@+id/mountBottom" style="@style/MountButton" android:text="@string/mount_bottom" app:icon="@drawable/ic_mount_bottom" />
+                                    <Button android:id="@+id/mountRight" style="@style/MountButton" android:text="@string/mount_right" app:icon="@drawable/ic_mount_right" />
+                                    </LinearLayout>
+
+                                    <com.google.android.material.divider.MaterialDivider
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content" />
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginHorizontal="-4dp"
+                                        android:layout_marginVertical="4dp"
+                                        android:orientation="horizontal">
+                                        <Button android:id="@+id/defaultsButton" style="@style/ActionButton" android:text="@string/defaults" />
+                                        <Button android:id="@+id/restartButton" style="@style/ActionButton" android:text="@string/restart" />
+                                    </LinearLayout>
+                                </LinearLayout>
+
+                                <com.google.android.material.divider.MaterialDivider
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content" />
+
+                                <LinearLayout android:id="@+id/advancedHeader" style="@style/SectionHeader">
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:text="@string/advanced_settings"
+                                        android:textAppearance="?attr/textAppearanceTitleSmall" />
+                                    <ImageView
+                                        android:id="@+id/advancedArrow"
+                                        android:layout_width="24dp"
+                                        android:layout_height="24dp"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/ic_expand" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/advancedContent"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginHorizontal="-4dp"
+                                    android:orientation="horizontal"
+                                    android:visibility="gone">
+                                    <Button android:id="@+id/nameButton" style="@style/ActionButton.Outlined" android:text="@string/change_name" />
+                                    <Button android:id="@+id/idButton" style="@style/ActionButton.Outlined" android:text="@string/change_id" />
+                                    <Button
+                                        android:id="@+id/resetButton"
+                                        style="@style/ActionButton.Outlined"
+                                        android:text="@string/factory_reset"
+                                        android:textColor="@color/reset_button"
+                                        app:strokeColor="@color/reset_button" />
+                                </LinearLayout>
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Firmware update -->
+                <!-- Firmware; moves to the top when an update is available -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/firmwareCard"
                     style="@style/Widget.Material3.CardView.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -117,6 +346,7 @@
                         android:padding="16dp">
 
                         <TextView
+                            android:id="@+id/firmwareTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/firmware_update"
@@ -164,6 +394,14 @@
                             android:text="@string/update_firmware"
                             android:visibility="gone"
                             app:icon="@drawable/ic_upload" />
+
+                        <Button
+                            android:id="@+id/reinstallButton"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

@@ -16,6 +16,7 @@ constexpr uint8_t OLED_PRIORITY_HIGH = 1;
 
 void oledBegin(bool enabled, uint8_t contrast);
 void oledSetEnabled(bool enabled);
+void oledSetContrast(uint8_t contrast);
 void oledShowBootScreen();
 // Shows text for durationMs unless a higher-priority transient is up.
 // font = nullptr picks a size automatically.

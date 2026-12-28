@@ -25,7 +25,7 @@
             android:layout_height="wrap_content" />
 
         <com.google.android.material.radiobutton.MaterialRadioButton
-            android:id="@+id/nameModel"
+            android:id="@+id/nameDmd"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
     </RadioGroup>
@@ -47,4 +47,12 @@
             android:inputType="textNoSuggestions"
             android:maxLength="29" />
     </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/name_pair_again"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

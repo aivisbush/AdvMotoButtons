@@ -1,4 +1,5 @@
 #include "ota.h"
+#include "actions.h"
 #include "config.h"
 #include "debug.h"
 #include "oled.h"
@@ -18,7 +19,25 @@ enum OtaCommand : uint8_t
   OTA_CMD_FINISH = 0x02,
   OTA_CMD_ABORT = 0x03,
   OTA_CMD_SET_ID = 0x04,
-  OTA_CMD_SET_NAME = 0x05
+  OTA_CMD_SET_NAME = 0x05,
+  OTA_CMD_GET_STATE = 0x06,
+  OTA_CMD_SET_VALUE = 0x07,
+  OTA_CMD_ACTION = 0x08
+};
+
+enum OtaSetting : uint8_t
+{
+  OTA_SET_MODE = 1,
+  OTA_SET_BRIGHTNESS = 2,  // 0-255
+  OTA_SET_SCREEN = 3,      // 0 off, 1 on
+  OTA_SET_ORIENTATION = 4
+};
+
+enum OtaAction : uint8_t
+{
+  OTA_ACTION_DEFAULTS = 1,
+  OTA_ACTION_RESTART = 2,
+  OTA_ACTION_FACTORY_RESET = 3
 };
 
 enum OtaEvent : uint8_t
@@ -28,7 +47,9 @@ enum OtaEvent : uint8_t
   OTA_EVT_ABORTED = 0x03,
   OTA_EVT_DATA_ERROR = 0x04,
   OTA_EVT_ID_SET = 0x05,
-  OTA_EVT_NAME_SET = 0x06
+  OTA_EVT_NAME_SET = 0x06,
+  OTA_EVT_STATE = 0x07,
+  OTA_EVT_ACTION = 0x08
 };
 
 enum OtaStatus : uint8_t
@@ -42,7 +63,8 @@ enum OtaStatus : uint8_t
   OTA_ERR_BAD_COMMAND = 6,
   OTA_ERR_PASSWORD = 7,
   OTA_ERR_BAD_ID = 8,
-  OTA_ERR_BAD_NAME = 9
+  OTA_ERR_BAD_NAME = 9,
+  OTA_ERR_BAD_VALUE = 10
 };
 
 enum class OtaState : uint8_t
@@ -52,6 +74,17 @@ enum class OtaState : uint8_t
   Done,
   Failed
 };
+
+// Settings commands wait here for the loop, which owns the display and inputs.
+struct AppCommand
+{
+  uint8_t command;
+  uint8_t first;
+  uint8_t second;
+};
+static const uint8_t APP_COMMAND_QUEUE_LENGTH = 4;
+static const uint16_t REPLY_SEND_MS = 200; // lets the answer leave before a restart
+static QueueHandle_t appCommands = nullptr;
 
 static NimBLECharacteristic *controlChar = nullptr;
 
@@ -172,6 +205,7 @@ static OtaStatus setDeviceId(const uint8_t *data, size_t length)
   if (!deviceIdSave(id))
     return OTA_ERR_WRITE;
   bleUpdateModel();
+  bleUpdateName(); // the default name ends with the ID
   return OTA_OK;
 }
 
@@ -189,6 +223,82 @@ static OtaStatus setBleName(const uint8_t *data, size_t length)
     return OTA_ERR_WRITE;
   bleUpdateName();
   return OTA_OK;
+}
+
+static void queueAppCommand(const uint8_t *data, size_t length)
+{
+  size_t expected = data[0] == OTA_CMD_SET_VALUE ? 3 : data[0] == OTA_CMD_ACTION ? 2 : 1;
+  AppCommand command = {data[0], length > 1 ? data[1] : (uint8_t)0, length > 2 ? data[2] : (uint8_t)0};
+  if (length != expected || xQueueSend(appCommands, &command, 0) != pdTRUE)
+    notifyStatus(OTA_EVT_DATA_ERROR, OTA_ERR_BAD_COMMAND, 0);
+}
+
+static void notifyState(OtaStatus status)
+{
+  uint8_t message[6] = {OTA_EVT_STATE, status, (uint8_t)settings.mode,
+                        BOARD_HAS_OLED ? settings.oledContrast : settings.ledBrightness,
+                        settings.oledEnabled, settings.orientation};
+  controlChar->setValue(message, sizeof(message));
+  controlChar->notify();
+}
+
+static OtaStatus applySetting(uint8_t setting, uint8_t value)
+{
+  switch (setting)
+  {
+  case OTA_SET_MODE:
+    if (value < (uint8_t)Mode::DMD2 || value > (uint8_t)LAST_MODE)
+      return OTA_ERR_BAD_VALUE;
+    actionSetMode((Mode)value);
+    return OTA_OK;
+  case OTA_SET_BRIGHTNESS:
+    actionSetBrightness(value);
+    return OTA_OK;
+  case OTA_SET_SCREEN:
+    if (!BOARD_HAS_OLED || value > 1)
+      return OTA_ERR_BAD_VALUE;
+    actionSetDisplay(value == 1);
+    return OTA_OK;
+  case OTA_SET_ORIENTATION:
+    if (value >= ORIENTATION_COUNT)
+      return OTA_ERR_BAD_VALUE;
+    actionSetOrientation(value);
+    return OTA_OK;
+  default:
+    return OTA_ERR_BAD_VALUE;
+  }
+}
+
+static void runAction(uint8_t action)
+{
+  if (action < OTA_ACTION_DEFAULTS || action > OTA_ACTION_FACTORY_RESET || state == OtaState::Receiving)
+  {
+    notifyStatus(OTA_EVT_ACTION, OTA_ERR_BAD_VALUE, action);
+    return;
+  }
+  if (action == OTA_ACTION_DEFAULTS)
+  {
+    actionRestoreDefaults();
+    notifyStatus(OTA_EVT_ACTION, OTA_OK, action);
+    return;
+  }
+  notifyStatus(OTA_EVT_ACTION, OTA_OK, action);
+  delay(REPLY_SEND_MS);
+  if (action == OTA_ACTION_RESTART)
+    actionRestart();
+  else
+    actionFactoryReset();
+}
+
+static void runAppCommands()
+{
+  AppCommand command;
+  if (appCommands == nullptr || xQueueReceive(appCommands, &command, 0) != pdTRUE)
+    return;
+  if (command.command == OTA_CMD_ACTION)
+    runAction(command.first);
+  else
+    notifyState(command.command == OTA_CMD_SET_VALUE ? applySetting(command.first, command.second) : OTA_OK);
 }
 
 class ControlCallbacks : public NimBLECharacteristicCallbacks
@@ -217,6 +327,11 @@ class ControlCallbacks : public NimBLECharacteristicCallbacks
       break;
     case OTA_CMD_SET_NAME:
       notifyStatus(OTA_EVT_NAME_SET, setBleName(value.data(), value.length()), 0);
+      break;
+    case OTA_CMD_GET_STATE:
+    case OTA_CMD_SET_VALUE:
+    case OTA_CMD_ACTION:
+      queueAppCommand(value.data(), value.length());
       break;
     default:
       notifyStatus(OTA_EVT_DATA_ERROR, OTA_ERR_BAD_COMMAND, 0);
@@ -263,6 +378,7 @@ void otaCreateService(NimBLEServer *server)
   const char *volatile boardTagProbe = BOARD_ID_TAG;
   (void)boardTagProbe;
 
+  appCommands = xQueueCreate(APP_COMMAND_QUEUE_LENGTH, sizeof(AppCommand));
   NimBLEService *service = server->createService(OTA_SERVICE_UUID);
   controlChar = service->createCharacteristic(
     OTA_CONTROL_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::NOTIFY);
@@ -291,6 +407,7 @@ void otaUpdate()
   static uint8_t shownPercent = 255;
   static OtaState shownState = OtaState::Idle;
   OtaState now = state;
+  runAppCommands();
 
   if (now == OtaState::Receiving && imageSize > 0)
   {

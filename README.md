@@ -100,9 +100,10 @@ Locus, enable **Settings > Controlling > Use hardware buttons**; the pan distanc
 - Joystick Left / Right - previous / next track (once per press)
 - Joystick centre - mute (once per press)
 
-The Bluetooth name is set by `BLE_DEVICE_NAME` in [config.h](ArduinoCode/MotoButtons2/config.h) and
-is currently `DMD-Remote3`, so that DMD2 takes the controller as a DMD Remote 3 (see below). After a
-name change, forget the controller on the phone and pair it again.
+The Bluetooth name is `Bush Moto BT` plus the controller ID, for example `Bush Moto BT7`
+(`BLE_DEVICE_MODEL` in [config.h](ArduinoCode/MotoButtons2/config.h)); see
+[Bluetooth name](#bluetooth-name). DMD2 needs the name `DMD-Remote3` instead (see below). After a name
+change, forget the controller on the phone and pair it again.
 
 The controller presents itself as a generic HID device that has only the keys the modes use, not as a
 full keyboard, so the phone's on-screen keyboard still appears when you tap a text field. After a
@@ -124,7 +125,8 @@ install and back on afterwards, and Android 13+ also needs *Allow restricted set
 Then:
 1. Open DMD Manage and switch on its **Accessibility** service. The *Display over other apps* request is
    for the BMW controller overlay and can be skipped.
-2. Pair the controller (`DMD-Remote3`) and press any button on the Controller Detection screen; it shows
+2. In the Moto Buttons app tap **Enable DMD2 support** if the DMD2 card says *Off* (it sets the name
+   `DMD-Remote3`; the nRF52840 build always has it), pair the controller again and press any button on the Controller Detection screen; it shows
    *DMD Remote3*.
 3. Set DMD Manage's battery use to *Unrestricted* so Samsung does not freeze it.
 
@@ -159,18 +161,25 @@ also offer newer beta releases, and **Use a firmware file** installs a firmware 
 (ESP32: the app image `MotoButtons2.ino.bin`, not the merged one; nRF52840: the `.zip` package). The first firmware with the update service
 has to be flashed by USB once, and every phone must then forget and re-pair the controller.
 
+### Controller settings in the app
+App 1.9 with firmware 2.5.4 (ESP32 boards) sets everything the button combinations do, under **Settings**
+in the Controller card: mode, LED brightness (on the OLED board the screen and its brightness), mounting,
+**Defaults** (mode, brightness, screen and mounting; the name, ID and paired phones stay) and **Restart**.
+**Advanced settings** holds **Change name**, **Change ID** and **Factory reset**. A picture of every screen is
+in [Design/app-mockup.html](Design/app-mockup.html) (open it in a browser).
+
 ### Controller ID
-With several controllers, give each an ID (ESP32 boards, firmware 2.5.3, app 1.8): select the controller
-in the app, tap **Change ID**, enter up to 12 letters, digits, `.`, `_` or `-` and the master password
-(`DEVICE_ID_PASSWORD` in [config.h](ArduinoCode/MotoButtons2/config.h)). The ID is shown after the
-model name; `unknown` means not set, an empty ID clears it. It survives factory resets and firmware
-updates, but not a full flash erase or flashing the merged image.
+With several controllers, give each an ID (ESP32 boards, from firmware 2.5.3): select the controller
+in the app, tap **Settings** > **Advanced settings** > **Change ID**, enter up to 12 letters, digits, `.`, `_`
+or `-` and the master password (`DEVICE_ID_PASSWORD` in [config.h](ArduinoCode/MotoButtons2/config.h)).
+`unknown` means not set, an empty ID clears it. It survives factory resets and firmware updates, but not a
+full flash erase or flashing the merged image.
 
 ### Bluetooth name
-The name is `DMD-Remote3` until you change it in the app: **Change name**, no password (ESP32 boards,
-firmware 2.5.3, app 1.8). Choose a custom name, the default, or the model and ID (`Bush Moto BT 7`; it does
-not follow later ID changes). DMD2 needs `DMD-Remote3` in the name; the app warns when it is missing. A
-factory reset also brings the default back; firmware updates keep the name.
+The default is the model plus the ID: `Bush Moto BT7`, or `Bush Moto BT` without an ID; it follows ID
+changes. **Change name** in the app (no password) offers a custom name, the default, or `DMD-Remote3` for
+DMD2. A factory reset brings the default back, firmware updates keep the name. Up to 2.5.3 the default was
+`DMD-Remote3`; a controller updated from there keeps that name until it is changed or factory reset.
 After a change, forget the controller on the phone, wait 90 seconds and pair again.
 
 ### Publishing releases

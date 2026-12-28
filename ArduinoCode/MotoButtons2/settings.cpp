@@ -16,9 +16,12 @@ static const char KEY_BLE_NAME[] = "blename";
 // Schema 1 had mode, orient and oled with no version key.
 // Schema 2 added the version key and the OLED contrast.
 // Schema 3 added the RGB LED brightness.
-static const uint8_t SETTINGS_SCHEMA_VERSION = 3;
+// Schema 4 changed the default Bluetooth name from DMD-Remote3 to model + ID.
+static const uint8_t SETTINGS_SCHEMA_VERSION = 4;
 
 Settings settings;
+
+static String loadText(const char *space, const char *key);
 
 static bool isValidMode(uint8_t mode)
 {
@@ -74,6 +77,9 @@ bool settingsLoad()
   if (schema < SETTINGS_SCHEMA_VERSION)
   {
     debugPrintf("Migrating settings from schema %u to %u.\n", schema, SETTINGS_SCHEMA_VERSION);
+    // A controller in use keeps its name, or DMD2 would lose it.
+    if (schema < 4 && loadText(SETTINGS_NAMESPACE, KEY_BLE_NAME).isEmpty())
+      bleNameSave(BLE_DMD_NAME);
     settingsSave();
   }
   return true;
@@ -151,7 +157,7 @@ bool deviceIdSave(const String &id)
 String bleNameLoad()
 {
   String name = loadText(SETTINGS_NAMESPACE, KEY_BLE_NAME);
-  return name.isEmpty() ? String(BLE_DEVICE_NAME) : name;
+  return name.isEmpty() ? String(BLE_DEVICE_MODEL) + deviceIdLoad() : name;
 }
 
 bool bleNameSave(const String &name)

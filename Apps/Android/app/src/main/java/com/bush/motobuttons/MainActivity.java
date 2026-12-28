@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
@@ -15,9 +16,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -25,9 +29,15 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.radiobutton.MaterialRadioButton;
+import com.google.android.material.slider.Slider;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.ByteArrayOutputStream;
@@ -41,21 +51,37 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Finds the paired Moto Buttons controller, checks the project site for newer
- * firmware and installs it over Bluetooth; also checks DMD2 and LVM GEO support.
+ * Finds the paired Moto Buttons controller, changes its settings, checks the
+ * project site for newer firmware and installs it over Bluetooth; also checks
+ * DMD2 and LVM GEO support.
  */
 @SuppressLint({"MissingPermission", "SetTextI18n"})
 public class MainActivity extends AppCompatActivity {
     private static final int REQUEST_PERMISSION = 1;
     private static final int REQUEST_FILE = 2;
+    private static final int BRIGHTNESS_STEP = 5; // percent, the slider's step
+    private static final long BRIGHTNESS_SEND_DELAY_MS = 300;
+    private static final long RESTART_WAIT_MS = 7000;
+
+    // Buttons and the values they set, in screen order.
+    private static final int[] MODE_BUTTONS = {R.id.modeDmd2, R.id.modeOsmand, R.id.modeLocus, R.id.modeMedia};
+    private static final int[] MODES = {ControllerState.MODE_DMD2, ControllerState.MODE_OSMAND, ControllerState.MODE_LOCUS, ControllerState.MODE_MEDIA};
+    private static final int[] MOUNT_BUTTONS = {R.id.mountTop, R.id.mountLeft, R.id.mountBottom, R.id.mountRight};
+    private static final int[] MOUNTS = {ControllerState.BUTTONS_TOP, ControllerState.BUTTONS_LEFT, ControllerState.BUTTONS_BOTTOM, ControllerState.BUTTONS_RIGHT};
 
     private View mainView, doneView;
     private TextView controllerStatus, compareText, fileText, progressText, statusText, doneText;
     private TextView dmdStatus, dmdHelp, lvmStatus, lvmHelp;
     private LinearProgressIndicator searchProgress, updateProgress;
     private RadioGroup controllerGroup;
-    private View configButtons;
-    private Button searchButton, updateButton, dmdButton, lvmButton;
+    private Button searchButton, updateButton, reinstallButton, dmdButton, lvmButton;
+    private LinearLayout cards;
+    private MaterialCardView firmwareCard;
+    private ColorStateList cardColor;
+    private int cardStroke;
+    private TextView firmwareTitle, connectedChip, settingsSummary, brightnessText;
+    private Slider brightnessSlider;
+    private MaterialSwitch screenSwitch;
 
     private final ExecutorService background = Executors.newSingleThreadExecutor();
     private final Map<String, Controller> controllers = new LinkedHashMap<>();
@@ -68,7 +94,29 @@ public class MainActivity extends AppCompatActivity {
     private String remoteError;
     private boolean downloading;
     private FirmwareUpdate ota;
-    private ConfigClient configClient; // saving an ID or name
+    private ConfigClient configClient; // the request on its way to the controller
+    private final Deque<Request> requests = new ArrayDeque<>(); // waiting for it
+    private String busyText; // saving a name or ID, restarting: the controls wait
+    private String message = ""; // under the Controller title
+    private boolean settingsOpen, advancedOpen;
+    private boolean showingState; // the controls are being set, not touched
+    private Runnable sendBrightness; // set while the slider moves
+
+    private static final class Request {
+        final Controller controller;
+        final String key; // a newer request with the same key replaces a waiting one
+        final byte[] command;
+        final boolean restarts;
+        final ConfigClient.Callback callback;
+
+        Request(Controller controller, String key, byte[] command, boolean restarts, ConfigClient.Callback callback) {
+            this.controller = controller;
+            this.key = key;
+            this.command = command;
+            this.restarts = restarts;
+            this.callback = callback;
+        }
+    }
 
     private static final class Controller {
         final BluetoothDevice device;
@@ -77,22 +125,43 @@ public class MainActivity extends AppCompatActivity {
         final String board;
         final String model;
         final boolean canUpdate; // has the Bluetooth update service
-        final boolean canConfigure;
+        final boolean canConfigure; // ID and name
+        final boolean canSet; // the other settings
+        ControllerState state; // null until read
+        String stateError;
 
-        Controller(BluetoothDevice device, String name, String version, String board, String model, boolean canUpdate, boolean canConfigure) {
+        Controller(BluetoothDevice device, String name, ControllerProbe.Result result) {
             this.device = device;
-            this.name = name;
-            this.version = version;
-            this.board = board;
-            this.model = model;
-            this.canUpdate = canUpdate;
-            this.canConfigure = canConfigure;
+            this.name = name == null ? "" : name;
+            this.version = result.version;
+            this.board = result.board;
+            this.model = result.model == null ? "" : result.model;
+            this.canUpdate = result.canUpdate;
+            this.canConfigure = result.canConfigure;
+            this.canSet = result.canSet;
         }
 
         /** The ID is the last word of the model name; empty when not set. */
         String id() {
-            String last = model == null ? "" : model.substring(model.lastIndexOf(' ') + 1);
+            String last = model.substring(model.lastIndexOf(' ') + 1);
             return !canConfigure || last.equals(Protocol.ID_UNSET) ? "" : last;
+        }
+
+        String modelName() {
+            int end = model.lastIndexOf(' ');
+            return canConfigure && end > 0 ? model.substring(0, end) : model;
+        }
+
+        String defaultName() {
+            return modelName() + id();
+        }
+
+        boolean isDmdRemote() {
+            return name.contains(Protocol.DMD_NAME);
+        }
+
+        boolean hasScreen() {
+            return Board.hasScreen(board);
         }
     }
 
@@ -107,7 +176,6 @@ public class MainActivity extends AppCompatActivity {
         searchProgress = findViewById(R.id.searchProgress);
         controllerGroup = findViewById(R.id.controllerGroup);
         searchButton = findViewById(R.id.searchButton);
-        configButtons = findViewById(R.id.configButtons);
         compareText = findViewById(R.id.compareText);
         fileText = findViewById(R.id.fileText);
         updateProgress = findViewById(R.id.updateProgress);
@@ -121,6 +189,17 @@ public class MainActivity extends AppCompatActivity {
         lvmHelp = findViewById(R.id.lvmHelp);
         lvmButton = findViewById(R.id.lvmButton);
         doneText = findViewById(R.id.doneText);
+        cards = findViewById(R.id.cards);
+        firmwareCard = findViewById(R.id.firmwareCard);
+        cardColor = firmwareCard.getCardBackgroundColor();
+        cardStroke = firmwareCard.getStrokeWidth();
+        firmwareTitle = findViewById(R.id.firmwareTitle);
+        reinstallButton = findViewById(R.id.reinstallButton);
+        connectedChip = findViewById(R.id.connectedChip);
+        settingsSummary = findViewById(R.id.settingsSummary);
+        brightnessText = findViewById(R.id.brightnessText);
+        brightnessSlider = findViewById(R.id.brightnessSlider);
+        screenSwitch = findViewById(R.id.screenSwitch);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setSubtitle(getString(R.string.subtitle) + "  ·  v" + BuildConfig.VERSION_NAME);
@@ -136,7 +215,7 @@ public class MainActivity extends AppCompatActivity {
                 wantBeta = !item.isChecked();
                 item.setChecked(wantBeta);
                 getPreferences(MODE_PRIVATE).edit().putBoolean("beta", wantBeta).apply();
-                refreshUpdateCard();
+                refresh();
                 return true;
             }
             return false;
@@ -145,7 +224,12 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.nameButton).setOnClickListener(v -> askName());
         findViewById(R.id.idButton).setOnClickListener(v -> askId());
         updateButton.setOnClickListener(v -> confirmUpdate());
-        controllerGroup.setOnCheckedChangeListener((group, id) -> refreshUpdateCard());
+        reinstallButton.setOnClickListener(v -> confirmUpdate());
+        controllerGroup.setOnCheckedChangeListener((group, id) -> {
+            refresh();
+            loadState();
+        });
+        setUpControls();
         findViewById(R.id.closeButton).setOnClickListener(v -> finishAndRemoveTask());
         findViewById(R.id.removeButton).setOnClickListener(v -> removeThisApp());
 
@@ -178,16 +262,16 @@ public class MainActivity extends AppCompatActivity {
 
     private void startSearch() {
         if (!hasBluetoothPermission()) {
-            controllerStatus.setText("Allow nearby devices access to find the controller.");
+            showMessage("Allow nearby devices access to find the controller.");
             return;
         }
         BluetoothManager manager = getSystemService(BluetoothManager.class);
         BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
         if (adapter == null || !adapter.isEnabled()) {
-            controllerStatus.setText("Turn Bluetooth on, then search again.");
+            showMessage("Turn Bluetooth on, then search again.");
             return;
         }
-        if (searching)
+        if (searching || busyText != null || configClient != null || ota != null || downloading)
             return;
 
         searching = true;
@@ -204,10 +288,8 @@ public class MainActivity extends AppCompatActivity {
             else
                 probeQueue.addLast(device);
         }
-        searchProgress.setVisibility(View.VISIBLE);
-        searchButton.setEnabled(false);
-        controllerStatus.setText("Looking for your controller...");
-        refreshUpdateCard();
+        message = "";
+        refresh();
         probeNext();
     }
 
@@ -234,36 +316,340 @@ public class MainActivity extends AppCompatActivity {
 
     private void searchFinished() {
         searching = false;
-        searchProgress.setVisibility(View.GONE);
-        searchButton.setEnabled(true);
-        controllerStatus.setText(controllers.isEmpty()
+        showMessage(controllers.isEmpty()
             ? "No controller found. Switch it on and pair it: Bluetooth settings > Scan > tap it > Pair."
-            : controllers.size() == 1 ? "Connected." : controllers.size() + " controllers found. Choose one.");
-        refreshUpdateCard();
+            : controllers.size() == 1 ? "" : "Choose the one to set up or update:");
+        loadState();
     }
 
     private void addController(BluetoothDevice device, ControllerProbe.Result result) {
-        String name = result.name != null ? result.name : device.getName();
-        controllers.put(device.getAddress(), new Controller(device, name, result.version, result.board, result.model,
-            result.canUpdate, result.canConfigure));
+        Controller controller = new Controller(device, result.name != null ? result.name : device.getName(), result);
+        controllers.put(device.getAddress(), controller);
         MaterialRadioButton button = new MaterialRadioButton(this);
         button.setId(View.generateViewId());
         button.setTag(device.getAddress());
-        // Name and version, board, then model and manufacturer when the controller reports them.
-        StringBuilder text = new StringBuilder(name + "  ·  v" + result.version + "\n" + Board.displayName(result.board));
-        String maker = result.model != null && result.manufacturer != null ? result.model + "  ·  " + result.manufacturer
-            : result.model != null ? result.model : result.manufacturer;
-        if (maker != null)
-            text.append("\n").append(maker);
-        button.setText(text);
+        button.setText((controller.canConfigure ? "ID " + shownId(controller) : controller.name)
+            + "\n" + Board.displayName(controller.board));
         controllerGroup.addView(button);
         if (controllers.size() == 1)
             button.setChecked(true);
+        refresh();
+    }
+
+    private static String shownId(Controller controller) {
+        return controller.id().isEmpty() ? Protocol.ID_UNSET : controller.id();
+    }
+
+    private void showMessage(String text) {
+        message = text;
+        refresh();
     }
 
     private Controller selectedController() {
         View checked = controllerGroup.findViewById(controllerGroup.getCheckedRadioButtonId());
         return checked == null ? null : controllers.get((String) checked.getTag());
+    }
+
+    private void refresh() {
+        refreshControllerCard();
+        refreshUpdateCard();
+        refreshDmdCard();
+    }
+
+    private void refreshControllerCard() {
+        Controller controller = selectedController();
+        boolean busy = searching || busyText != null || ota != null || downloading;
+        String text = busyText != null ? busyText : searching ? "Looking for your controller..." : message;
+        controllerStatus.setText(text);
+        show(controllerStatus, !text.isEmpty());
+        show(searchProgress, searching || busyText != null);
+        searchButton.setEnabled(!busy && configClient == null);
+        show(connectedChip, controller != null && !searching);
+        connectedChip.setText(controllers.size() > 1 ? controllers.size() + " found" : "Connected");
+        show(controllerGroup, controllers.size() > 1);
+        for (int i = 0; i < controllerGroup.getChildCount(); i++)
+            controllerGroup.getChildAt(i).setEnabled(!busy);
+
+        show(findViewById(R.id.details), controller != null);
+        show(findViewById(R.id.settingsSection), controller != null && controller.canConfigure && !searching);
+        if (controller == null)
+            return;
+        showDetail(R.id.nameRow, R.id.nameValue, controller.name);
+        showDetail(R.id.modelRow, R.id.modelValue, controller.modelName());
+        showDetail(R.id.idRow, R.id.idValue, controller.canConfigure ? shownId(controller) : "");
+        showDetail(R.id.boardRow, R.id.boardValue, Board.displayName(controller.board));
+        showDetail(R.id.versionRow, R.id.versionValue, controller.version);
+
+        ControllerState state = controller.state;
+        String summary = !controller.canSet ? "Update the firmware to change more settings here."
+            : controller.stateError != null ? "Could not read the settings: " + controller.stateError + "."
+            : state == null ? "Reading..."
+            : state.modeName() + "  ·  " + brightnessSummary(controller) + "  ·  " + state.mountingName();
+        settingsSummary.setText(summary);
+        show(settingsSummary, !settingsOpen || state == null);
+        show(findViewById(R.id.settingsContent), settingsOpen);
+        show(findViewById(R.id.valuesContent), state != null);
+        show(findViewById(R.id.advancedContent), advancedOpen);
+        findViewById(R.id.settingsArrow).setRotation(settingsOpen ? 180 : 0);
+        findViewById(R.id.advancedArrow).setRotation(advancedOpen ? 180 : 0);
+        enableAll(findViewById(R.id.settingsContent), !busy);
+        if (state != null)
+            showState(controller, !busy);
+    }
+
+    private static void show(View view, boolean visible) {
+        view.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    private void showDetail(int row, int value, String text) {
+        show(findViewById(row), !text.isEmpty());
+        ((TextView) findViewById(value)).setText(text);
+    }
+
+    private static void enableAll(View view, boolean enabled) {
+        view.setEnabled(enabled);
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+                enableAll(((ViewGroup) view).getChildAt(i), enabled);
+        }
+    }
+
+    private static String brightnessSummary(Controller controller) {
+        int percent = controller.state.brightnessPercent();
+        if (controller.hasScreen())
+            return controller.state.screenOn ? "screen " + percent + "%" : "screen off";
+        return percent == 0 ? "LED off" : "LED " + percent + "%";
+    }
+
+    private void showState(Controller controller, boolean enabled) {
+        ControllerState state = controller.state;
+        boolean screen = controller.hasScreen();
+        showingState = true;
+        MaterialButtonToggleGroup modes = findViewById(R.id.modeGroup);
+        for (int i = 0; i < MODES.length; i++) {
+            MaterialButton button = findViewById(MODE_BUTTONS[i]);
+            if (state.mode == MODES[i])
+                modes.check(MODE_BUTTONS[i]);
+            // The dot is the LED colour of the mode.
+            if (screen)
+                button.setIcon(null);
+            else if (button.getIcon() == null)
+                button.setIconResource(R.drawable.dot);
+        }
+        for (int i = 0; i < MOUNTS.length; i++)
+            ((MaterialButton) findViewById(MOUNT_BUTTONS[i])).setChecked(state.orientation == MOUNTS[i]);
+
+        ((TextView) findViewById(R.id.brightnessLabel)).setText(screen ? R.string.screen : R.string.led);
+        show(screenSwitch, screen);
+        screenSwitch.setChecked(state.screenOn);
+        brightnessSlider.setEnabled(enabled && (!screen || state.screenOn));
+        if (sendBrightness == null) {
+            // The slider accepts whole steps only; the controller's buttons may set values in between.
+            int lowest = screen ? BRIGHTNESS_STEP : 0;
+            int percent = state.brightnessPercent();
+            int step = Math.round(percent / (float) BRIGHTNESS_STEP) * BRIGHTNESS_STEP;
+            brightnessSlider.setValueFrom(lowest);
+            brightnessSlider.setValue(Math.max(lowest, Math.min(100, step)));
+            brightnessText.setText(percent == 0 ? "Off" : percent + "%");
+        }
+        showingState = false;
+    }
+
+    private void setUpControls() {
+        findViewById(R.id.settingsHeader).setOnClickListener(v -> {
+            settingsOpen = !settingsOpen;
+            refresh();
+        });
+        findViewById(R.id.advancedHeader).setOnClickListener(v -> {
+            advancedOpen = !advancedOpen;
+            refresh();
+        });
+        for (int i = 0; i < MODES.length; i++) {
+            int mode = MODES[i];
+            findViewById(MODE_BUTTONS[i]).setOnClickListener(v -> setValue(Protocol.SET_MODE, mode, state -> state.mode = mode));
+        }
+        for (int i = 0; i < MOUNTS.length; i++) {
+            int mount = MOUNTS[i];
+            findViewById(MOUNT_BUTTONS[i]).setOnClickListener(v ->
+                setValue(Protocol.SET_ORIENTATION, mount, state -> state.orientation = mount));
+        }
+        screenSwitch.setOnCheckedChangeListener((v, on) -> {
+            if (!showingState)
+                setValue(Protocol.SET_SCREEN, on ? 1 : 0, state -> state.screenOn = on);
+        });
+        brightnessSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (!fromUser)
+                return;
+            int percent = Math.round(value);
+            brightnessText.setText(percent == 0 ? "Off" : percent + "%");
+            Controller controller = selectedController();
+            if (sendBrightness != null)
+                slider.removeCallbacks(sendBrightness);
+            sendBrightness = () -> {
+                sendBrightness = null;
+                if (controller == null || controller != selectedController() || controller.state == null)
+                    return;
+                controller.state.setBrightnessPercent(percent);
+                setValue(Protocol.SET_BRIGHTNESS, controller.state.brightness, state -> { });
+            };
+            slider.postDelayed(sendBrightness, BRIGHTNESS_SEND_DELAY_MS);
+        });
+        findViewById(R.id.defaultsButton).setOnClickListener(v -> askDefaults());
+        findViewById(R.id.restartButton).setOnClickListener(v -> askRestart());
+        findViewById(R.id.resetButton).setOnClickListener(v -> askFactoryReset());
+    }
+
+    /* ------------------------- controller requests ---------------------- */
+
+    private void enqueue(Request request) {
+        requests.removeIf(waiting -> waiting.controller == request.controller && waiting.key.equals(request.key));
+        requests.add(request);
+        nextRequest();
+    }
+
+    private void nextRequest() {
+        if (configClient != null)
+            return;
+        Request request = requests.poll();
+        if (request == null) {
+            refresh();
+            return;
+        }
+        configClient = ConfigClient.send(this, request.controller.device, request.command, request.restarts, (error, state) -> {
+            configClient = null;
+            request.callback.onResult(error, state);
+            nextRequest();
+        });
+        refresh();
+    }
+
+    private void loadState() {
+        Controller controller = selectedController();
+        if (controller == null || !controller.canSet || controller.state != null || searching || ota != null || downloading)
+            return;
+        controller.stateError = null;
+        enqueue(new Request(controller, "state", new byte[]{Protocol.CMD_GET_STATE}, false, (error, state) -> {
+            controller.state = state;
+            controller.stateError = error != null ? error : state == null ? "no answer" : null;
+        }));
+    }
+
+    private interface StateChange {
+        void apply(ControllerState state);
+    }
+
+    /** Shows the new value at once and sends it; the controller's answer has the last word. */
+    private void setValue(byte setting, int value, StateChange change) {
+        Controller controller = selectedController();
+        if (controller == null || controller.state == null)
+            return;
+        change.apply(controller.state);
+        byte[] command = {Protocol.CMD_SET_VALUE, setting, (byte) value};
+        enqueue(new Request(controller, "set" + setting, command, false, (error, state) -> {
+            if (error != null) {
+                message = "Setting not changed: " + error + ".";
+                controller.state = null;
+                loadState();
+            } else if (requests.isEmpty() && sendBrightness == null && state != null) {
+                controller.state = state;
+                message = controllers.size() > 1 ? "Choose the one to set up or update:" : "";
+            }
+        }));
+    }
+
+    /** Runs one request with the controls blocked; done gets the error or null. */
+    private void runBlocking(Controller controller, String text, byte[] command, boolean restarts, Done done) {
+        if (busyText != null || searching || ota != null || downloading)
+            return;
+        busyText = text;
+        enqueue(new Request(controller, "blocking", command, restarts, (error, state) -> {
+            busyText = null;
+            done.run(error);
+        }));
+    }
+
+    private interface Done {
+        void run(String error);
+    }
+
+    private static byte[] action(byte action) {
+        return new byte[]{Protocol.CMD_ACTION, action};
+    }
+
+    private void askDefaults() {
+        Controller controller = selectedController();
+        if (controller == null)
+            return;
+        new MaterialAlertDialogBuilder(this)
+            .setTitle("Restore defaults?")
+            .setMessage((controller.hasScreen()
+                ? "Mode goes back to DMD2, the screen on at full brightness and mounting to buttons on the right."
+                : "Mode goes back to DMD2, brightness to full and mounting to buttons on the right.")
+                + "\n\nThe name, ID and paired phones stay.")
+            .setPositiveButton("Restore", (d, w) -> runBlocking(controller, "Restoring defaults...", action(Protocol.ACTION_DEFAULTS), false, error -> {
+                message = error == null ? "" : "Defaults not restored: " + error + ".";
+                controller.state = null;
+                loadState();
+            }))
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
+    private void askRestart() {
+        Controller controller = selectedController();
+        if (controller == null)
+            return;
+        new MaterialAlertDialogBuilder(this)
+            .setTitle("Restart the controller?")
+            .setMessage("The buttons stop working for a few seconds, then the controller connects again by itself.\n\nAll settings stay.")
+            .setPositiveButton(R.string.restart, (d, w) -> runBlocking(controller, "Restarting...", action(Protocol.ACTION_RESTART), true, error -> {
+                if (error != null) {
+                    message = "Not restarted: " + error + ".";
+                    return;
+                }
+                busyText = "Restarting..."; // until it is back
+                mainView.postDelayed(() -> {
+                    busyText = null;
+                    if (!isDestroyed())
+                        startSearch();
+                }, RESTART_WAIT_MS);
+            }))
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+    }
+
+    private void askFactoryReset() {
+        Controller controller = selectedController();
+        if (controller == null)
+            return;
+        String name = controller.canSet ? controller.defaultName() : Protocol.DMD_NAME;
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+            .setTitle("Factory reset?")
+            .setMessage("This clears the mode, brightness, mounting and all paired phones. The Bluetooth name goes back to " + name
+                + ". The controller ID stays.\n\nAfterwards, forget the controller in Bluetooth settings and pair it again. "
+                + "If you use DMD2, enable DMD2 support again too.")
+            .setPositiveButton("Reset", (d, w) -> runBlocking(controller, "Resetting...", action(Protocol.ACTION_FACTORY_RESET), true, error -> {
+                if (error != null) {
+                    message = "Not reset: " + error + ".";
+                    return;
+                }
+                controllers.clear();
+                controllerGroup.removeAllViews();
+                message = "Factory reset done. Forget the controller in Bluetooth settings, then pair it again.";
+                showPairAgain("Factory reset done", "Forget the controller in Bluetooth settings, then scan and pair " + name + ".");
+            }))
+            .setNegativeButton(R.string.cancel, null)
+            .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(MaterialColors.getColor(mainView, com.google.android.material.R.attr.colorError));
+    }
+
+    private void showPairAgain(String title, String text) {
+        new MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(text)
+            .setPositiveButton("Bluetooth settings", (d, w) -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+            .setNegativeButton("Later", null)
+            .show();
     }
 
     private void askId() {
@@ -274,6 +660,8 @@ public class MainActivity extends AppCompatActivity {
         TextView idText = view.findViewById(R.id.idText);
         TextView passwordText = view.findViewById(R.id.passwordText);
         idText.setText(controller.id());
+        if (controller.canSet)
+            ((TextView) view.findViewById(R.id.idAbout)).append("\n\n" + getString(R.string.id_about_name, controller.modelName()));
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.change_id)
             .setView(view)
@@ -288,7 +676,17 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             dialog.dismiss();
-            saveId(controller, passwordText.getText().toString(), id);
+            boolean nameFollows = controller.canSet && controller.name.equals(controller.defaultName()) && !id.equals(controller.id());
+            byte[] command = ConfigClient.setId(passwordText.getText().toString(), id);
+            runBlocking(controller, "Saving...", command, false, error -> {
+                if (error != null) {
+                    message = "ID not changed: " + error + ".";
+                    return;
+                }
+                startSearch(); // reads the new value back
+                if (nameFollows)
+                    showNameSaved(controller.modelName() + id);
+            });
         });
     }
 
@@ -300,15 +698,13 @@ public class MainActivity extends AppCompatActivity {
         RadioGroup group = view.findViewById(R.id.nameGroup);
         TextInputLayout nameLayout = view.findViewById(R.id.nameLayout);
         TextView nameText = view.findViewById(R.id.nameText);
-        MaterialRadioButton modelButton = view.findViewById(R.id.nameModel);
-        boolean hasId = !controller.id().isEmpty();
-        ((TextView) view.findViewById(R.id.nameDefault)).setText(getString(R.string.name_default, Protocol.DMD_NAME));
-        modelButton.setText(hasId ? getString(R.string.name_model, controller.model) : getString(R.string.name_model_no_id));
-        modelButton.setEnabled(hasId);
+        ((TextView) view.findViewById(R.id.nameDefault)).setText(getString(R.string.name_default, controller.defaultName()));
+        ((TextView) view.findViewById(R.id.nameDmd)).setText(getString(R.string.name_dmd, Protocol.DMD_NAME));
         nameText.setText(controller.name);
-        group.setOnCheckedChangeListener((g, id) -> nameLayout.setVisibility(id == R.id.nameCustom ? View.VISIBLE : View.GONE));
-        group.check(controller.name.equals(Protocol.DMD_NAME) ? R.id.nameDefault
-            : hasId && controller.name.equals(controller.model) ? R.id.nameModel : R.id.nameCustom);
+        group.setOnCheckedChangeListener((g, id) -> show(nameLayout, id == R.id.nameCustom));
+        group.check(controller.name.equals(Protocol.DMD_NAME) ? R.id.nameDmd
+            : controller.name.equals(controller.defaultName()) ? R.id.nameDefault : R.id.nameCustom);
+        show(nameLayout, group.getCheckedRadioButtonId() == R.id.nameCustom);
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.change_name)
             .setView(view)
@@ -318,76 +714,33 @@ public class MainActivity extends AppCompatActivity {
         // Set here so that a bad name keeps the dialog open.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             int choice = group.getCheckedRadioButtonId();
-            if (choice == R.id.nameDefault) {
-                dialog.dismiss();
-                saveName(controller, "");
-                return;
-            }
-            String name = choice == R.id.nameModel ? controller.model : nameText.getText().toString().trim();
+            String name = choice == R.id.nameDefault ? controller.defaultName()
+                : choice == R.id.nameDmd ? Protocol.DMD_NAME : nameText.getText().toString().trim();
             if (!name.matches(Protocol.NAME_PATTERN)) {
-                nameLayout.setVisibility(View.VISIBLE);
                 nameLayout.setError("1 to 29 plain letters, digits and signs");
                 return;
             }
             dialog.dismiss();
-            if (name.contains(Protocol.DMD_NAME))
-                saveName(controller, name);
-            else
-                new MaterialAlertDialogBuilder(this)
-                    .setTitle("Not usable as a DMD Remote")
-                    .setMessage("DMD2 finds the controller only when its name contains " + Protocol.DMD_NAME + ". Save \"" + name + "\" anyway?")
-                    .setPositiveButton("Save anyway", (d, w) -> saveName(controller, name))
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+            saveName(controller, name);
         });
     }
 
-    private void saveId(Controller controller, String password, String id) {
-        if (!canStartConfig())
-            return;
-        configClient = ConfigClient.setId(this, controller.device, password, id, error -> configSaved("ID", error));
-        showConfigBusy();
-    }
-
-    /** An empty name restores the default. */
     private void saveName(Controller controller, String name) {
-        if (!canStartConfig())
-            return;
-        configClient = ConfigClient.setName(this, controller.device, name, error -> {
-            configSaved("Name", error);
-            if (error == null)
-                new MaterialAlertDialogBuilder(this)
-                    .setTitle("Name saved")
-                    .setMessage("The phone keeps the old name until you pair again: forget the controller in Bluetooth settings, "
-                        + "wait 90 seconds, then scan and pair it.")
-                    .setPositiveButton("Bluetooth settings", (d, w) -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
-                    .setNegativeButton("Later", null)
-                    .show();
-        });
-        showConfigBusy();
-    }
-
-    private boolean canStartConfig() {
-        return ota == null && !downloading && !searching && configClient == null;
-    }
-
-    private void showConfigBusy() {
-        searchButton.setEnabled(false);
-        searchProgress.setVisibility(View.VISIBLE);
-        controllerStatus.setText("Saving...");
-        refreshUpdateCard();
-    }
-
-    private void configSaved(String what, String error) {
-        configClient = null;
-        searchButton.setEnabled(true);
-        searchProgress.setVisibility(View.GONE);
-        if (error == null) {
+        // Saved as "default", the name follows later ID changes. Firmware 2.5.3 has another default.
+        boolean asDefault = controller.canSet && name.equals(controller.defaultName());
+        runBlocking(controller, "Saving...", ConfigClient.setName(asDefault ? "" : name), false, error -> {
+            if (error != null) {
+                message = "Name not changed: " + error + ".";
+                return;
+            }
             startSearch(); // reads the new value back
-        } else {
-            controllerStatus.setText(what + " not changed: " + error + ".");
-            refreshUpdateCard();
-        }
+            showNameSaved(name);
+        });
+    }
+
+    private void showNameSaved(String name) {
+        showPairAgain("Name saved", "The controller is now " + name + ". The phone keeps the old name until you pair again: "
+            + "forget the controller in Bluetooth settings, wait 90 seconds, then scan and pair it.");
     }
 
     /* ------------------------------ firmware ---------------------------- */
@@ -406,7 +759,7 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 releases = found;
                 remoteError = failure;
-                refreshUpdateCard();
+                refresh();
             });
         });
     }
@@ -440,7 +793,7 @@ public class MainActivity extends AppCompatActivity {
         }
         localFirmware = file;
         statusText.setText("");
-        refreshUpdateCard();
+        refresh();
     }
 
     private String displayName(Uri uri) {
@@ -479,9 +832,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void refreshUpdateCard() {
         Controller controller = selectedController();
-        boolean busy = ota != null || downloading || configClient != null;
-        configButtons.setVisibility(controller != null && controller.canConfigure && !busy && !searching ? View.VISIBLE : View.GONE);
-        updateButton.setEnabled(configClient == null);
+        boolean busy = ota != null || downloading;
+        updateButton.setEnabled(configClient == null && busyText == null);
+        reinstallButton.setEnabled(updateButton.isEnabled());
+        reinstallButton.setVisibility(View.GONE);
+        show(progressText, busy);
+        if (!busy)
+            showUpdateAvailable(false);
         if (controller != null && !controller.canUpdate && !busy) {
             fileText.setText(Board.displayName(controller.board));
             compareText.setText("Controller firmware v" + controller.version
@@ -518,21 +875,38 @@ public class MainActivity extends AppCompatActivity {
         int cmp = target == null ? -1 : FirmwareFile.compareVersions(controller.version, target);
         if (cmp < 0) {
             compareText.setText(target == null ? "Controller v" + controller.version + ". The file's version is unknown."
-                : "Update available: v" + controller.version + "  →  v" + target);
+                : "v" + controller.version + "  →  v" + target);
+            if (target != null) {
+                showUpdateAvailable(true);
+                fileText.setText((localFirmware != null ? fileText.getText() + "\n" : "")
+                    + "Takes about a minute and a half. Your settings stay.");
+            }
             updateButton.setText(target == null ? getString(R.string.update_firmware) : "Update to v" + target);
             updateButton.setVisibility(View.VISIBLE);
         } else if (cmp == 0) {
             compareText.setText("Up to date (v" + controller.version + ").");
-            if (localFirmware != null) {
-                updateButton.setText("Reinstall v" + target);
-                updateButton.setVisibility(View.VISIBLE);
-            }
+            reinstallButton.setText("Reinstall v" + target);
+            reinstallButton.setVisibility(View.VISIBLE);
         } else {
             compareText.setText("Controller v" + controller.version + " is newer than v" + target + ".");
             if (localFirmware != null) {
                 updateButton.setText("Install older v" + target);
                 updateButton.setVisibility(View.VISIBLE);
             }
+        }
+    }
+
+    /** An available update stands out at the top; otherwise the card sits below the controller. */
+    private void showUpdateAvailable(boolean available) {
+        firmwareTitle.setText(available ? "Firmware update available" : getString(R.string.firmware_update));
+        compareText.setTextSize(TypedValue.COMPLEX_UNIT_SP, available ? 22 : 16);
+        firmwareCard.setCardBackgroundColor(available
+            ? ColorStateList.valueOf(MaterialColors.getColor(firmwareCard, com.google.android.material.R.attr.colorPrimaryContainer)) : cardColor);
+        firmwareCard.setStrokeWidth(available ? 0 : cardStroke);
+        int place = available ? 0 : 1;
+        if (cards.indexOfChild(firmwareCard) != place) {
+            cards.removeView(firmwareCard);
+            cards.addView(firmwareCard, place);
         }
     }
 
@@ -544,6 +918,7 @@ public class MainActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this)
             .setTitle("Update firmware?")
             .setMessage("Install " + (target == null ? "the firmware" : "v" + target) + " on " + controller.name
+                + (controller.id().isEmpty() ? "" : " (ID " + controller.id() + ")")
                 + "?\n\nKeep the phone close and the controller powered until it restarts, about a minute and a half.")
             .setPositiveButton("Update", (d, w) -> {
                 if (localFirmware != null)
@@ -564,6 +939,7 @@ public class MainActivity extends AppCompatActivity {
         updateProgress.setVisibility(View.VISIBLE);
         updateProgress.setIndeterminate(true);
         progressText.setText("Downloading v" + remote.version + "...");
+        refresh();
         background.execute(() -> {
             FirmwareFile file = null;
             String error = null;
@@ -581,7 +957,7 @@ public class MainActivity extends AppCompatActivity {
                     updateProgress.setVisibility(View.GONE);
                     progressText.setText("");
                     statusText.setText("Download failed: " + failure);
-                    refreshUpdateCard();
+                    refresh();
                 } else {
                     startUpdate(controller, downloaded);
                 }
@@ -621,14 +997,14 @@ public class MainActivity extends AppCompatActivity {
                     showDone(controller.name, version);
                 } else {
                     statusText.setText(message);
-                    refreshUpdateCard();
+                    refresh();
                 }
             }
         };
         ota = firmware.dfuPackage
             ? new NrfDfuClient(this, controller.device, firmware.bytes, listener)
             : new OtaClient(this, controller.device, firmware.bytes, listener);
-        refreshUpdateCard();
+        refresh();
         ota.start();
     }
 
@@ -646,6 +1022,18 @@ public class MainActivity extends AppCompatActivity {
     /* ------------------------------ DMD2 -------------------------------- */
 
     private void refreshDmdCard() {
+        Controller controller = selectedController();
+        dmdButton.setEnabled(true);
+        if (controller != null && controller.canConfigure && !controller.isDmdRemote()) {
+            dmdStatus.setText("Off. DMD2 finds the controller only under the name " + Protocol.DMD_NAME + ".");
+            show(dmdHelp, false);
+            dmdButton.setText("Enable DMD2 support");
+            dmdButton.setOnClickListener(v -> askDmd(controller));
+            dmdButton.setEnabled(!searching && busyText == null && ota == null && !downloading);
+            dmdButton.setVisibility(View.VISIBLE);
+            return;
+        }
+        show(dmdHelp, true);
         switch (DmdSupport.state(this)) {
             case NOT_INSTALLED:
                 dmdStatus.setText("DMD Manage is not installed.");
@@ -674,6 +1062,16 @@ public class MainActivity extends AppCompatActivity {
                 dmdButton.setVisibility(View.GONE);
                 break;
         }
+    }
+
+    private void askDmd(Controller controller) {
+        new MaterialAlertDialogBuilder(this)
+            .setTitle("Enable DMD2 support?")
+            .setMessage("The Bluetooth name changes from " + controller.name + " to " + Protocol.DMD_NAME
+                + ".\n\nAfterwards, forget the controller in Bluetooth settings and pair it again.")
+            .setPositiveButton("Enable", (d, w) -> saveName(controller, Protocol.DMD_NAME))
+            .setNegativeButton(R.string.cancel, null)
+            .show();
     }
 
     /* ------------------------------ LVM GEO ----------------------------- */

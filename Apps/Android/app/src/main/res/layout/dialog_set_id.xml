@@ -7,6 +7,15 @@
     android:paddingHorizontal="24dp"
     android:paddingTop="16dp">
 
+    <TextView
+        android:id="@+id/idAbout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="@string/id_about"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/idLayout"
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"

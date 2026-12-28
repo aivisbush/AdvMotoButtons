@@ -29,7 +29,8 @@ final class ControllerProbe {
     static final class Result {
         boolean isController;
         boolean canUpdate;
-        boolean canConfigure;
+        boolean canConfigure; // ID and name
+        boolean canSet; // mode, brightness, mounting, restart, reset
         String name; // current name; the phone keeps the one from pairing
         String version = "?";
         String board = Board.ESP32C3_OLED; // older firmware did not report a board
@@ -78,6 +79,7 @@ final class ControllerProbe {
                 gatt.close();
             }
             result.canConfigure = hasOtaService && FirmwareFile.compareVersions(result.version, Protocol.CONFIG_MIN_VERSION) >= 0;
+            result.canSet = hasOtaService && FirmwareFile.compareVersions(result.version, Protocol.SETTINGS_MIN_VERSION) >= 0;
             result.isController = complete && (result.canUpdate || boardReported);
             callback.onResult(device, result);
         });

@@ -40,6 +40,7 @@ compiles as tabs:
 | `inputs.h/.cpp` | `Button` struct array, ADC or digital reading, debounce, orientation table, diagnostics |
 | `keymap.h/.cpp` | per-mode key tables and the HID report engine |
 | `chords.h/.cpp` | button combinations: mode, display, restart, factory reset |
+| `actions.h/.cpp` | what chords and the app can do: mode, display, brightness, orientation, defaults, restart, factory reset; loop only |
 | `oled.h/.cpp` | display state machine, rendering, dim/blank; no-op without `BOARD_HAS_OLED` |
 | `led.h/.cpp` | single status LED (breathing/dim) or RGB LED (blue blink waiting, mode colour, flashes) |
 | `ble_hid.h/.cpp` | NimBLE HID device, bonded-phone whitelist |
@@ -166,7 +167,8 @@ Both are cached at pairing: any change to the key set or appearance needs forget
 
 **The BLE device name is functional, not cosmetic.** DMD2 takes plain keys only as its paid Generic
 Remote Controller; its DMD Remote slots are fed by THORK's DMD Manage app, which accepts a device whose
-name contains `DMD-Remote3`. Both sketches use `DMD-Remote3`. Docs/dmd2-recognition-notes.md is
+name contains `DMD-Remote3`. The nRF sketch always uses it; the ESP32 sketch only after *Enable DMD2 support* in
+the app (`BLE_DMD_NAME`). Docs/dmd2-recognition-notes.md is
 older than this finding.
 
 **Orientation is chosen in the boot window.** For `ORIENTATION_WINDOW_MS` after start-up, a single
@@ -222,12 +224,20 @@ not touch. The Model Number (0x2A24) is `BLE_DEVICE_MODEL` + space + ID, or `unk
 password, ID), answered by event `0x05`; no new GATT entry, so no re-pairing. The controller checks
 `DEVICE_ID_PASSWORD`. nRF52840 has no ID.
 
-**Bluetooth name.** `BLE_DEVICE_NAME` is the default; a name set by the app (command `0x05`, event `0x06`, no
-password, empty = default) is key `blename` in the settings namespace, so a factory reset restores the
-default. It applies at once to GAP and the scan response; the app reads it from GAP 0x2A00 because Android
-caches the name from pairing.
+**Bluetooth name.** The default is `BLE_DEVICE_MODEL` + ID without a space (`Bush Moto BT7`, no ID: `Bush Moto
+BT`), computed in `bleNameLoad()`. A name set by the app (command `0x05`, event `0x06`, no password, empty =
+default) is key `blename` in the settings namespace, so a factory reset restores the default. It applies at
+once to GAP and the scan response; the app reads it from GAP 0x2A00 because Android caches the name from
+pairing. Up to 2.5.3 the default was `DMD-Remote3`: the schema 4 migration stores that name on controllers in
+use, or DMD2 would lose them.
 
-**Settings** are schema-versioned (`ver` key, currently 3). Adding a field means bumping the
+**Settings from the app** (firmware 2.5.4, app 1.9), on the OTA control characteristic, no GATT change: `0x06`
+get state, `0x07` set (setting, value), both answered by event `0x07` (status, mode, brightness, screen,
+orientation); `0x08` action (1 defaults, 2 restart, 3 factory reset), event `0x08`. The BLE task only queues them;
+`otaUpdate()` runs them in the loop, which owns the OLED and the inputs. In the app `MainActivity` sends one
+request at a time (`enqueue()`), and a newer value replaces a waiting one. `Design/app-mockup.html` shows the screens.
+
+**Settings** are schema-versioned (`ver` key, currently 4). Adding a field means bumping the
 version and handling the migration in `settingsLoad()`.
 
 ## Debug switches

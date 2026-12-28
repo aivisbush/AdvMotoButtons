@@ -37,7 +37,6 @@ public class LvmGeoService extends AccessibilityService {
     // PnP ID vendors of our firmware: Espressif (ESP32 boards), Nordic (nRF52840).
     private static final int VENDOR_ESPRESSIF = 0x303A;
     private static final int VENDOR_NORDIC = 0x1915;
-    private static final String CONTROLLER_NAME = "DMD-Remote3";
     private static final long TAP_MS = 50;
 
     private boolean swallowUp; // the C key down went to the GPS button, so its key up does too
@@ -85,7 +84,8 @@ public class LvmGeoService extends AccessibilityService {
             return false;
         boolean ourVendor = device.getVendorId() == VENDOR_ESPRESSIF || device.getVendorId() == VENDOR_NORDIC;
         return (ourVendor && Board.fromProductId(device.getProductId()) != null)
-            || (device.getName() != null && device.getName().contains(CONTROLLER_NAME));
+            || (device.getName() != null
+                && (device.getName().contains(Protocol.DMD_NAME) || device.getName().startsWith(Protocol.DEFAULT_NAME)));
     }
 
     private boolean lvmGeoInFront() {

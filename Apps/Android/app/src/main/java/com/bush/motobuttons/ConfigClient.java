@@ -15,12 +15,12 @@ import android.os.Looper;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Saves the controller's ID or Bluetooth name. */
+/** Sends one settings command to the controller and waits for its answer. */
 @SuppressLint("MissingPermission")
 final class ConfigClient {
     interface Callback {
-        /** error is null when saved. */
-        void onResult(String error);
+        /** error is null on success; state is null when the answer has none. */
+        void onResult(String error, ControllerState state);
     }
 
     private static final long TIMEOUT_MS = 10000;
@@ -35,13 +35,17 @@ final class ConfigClient {
     private boolean discovering;
     private boolean commandSent;
 
-    private ConfigClient(byte[] command, Callback callback) {
+    private final boolean restarts;
+    private boolean commandWritten;
+
+    private ConfigClient(byte[] command, boolean restarts, Callback callback) {
         this.command = command;
+        this.restarts = restarts;
         this.callback = callback;
     }
 
     /** An empty id clears it; the controller checks the password. */
-    static ConfigClient setId(Context context, BluetoothDevice device, String password, String id, Callback callback) {
+    static byte[] setId(String password, String id) {
         byte[] secret = password.getBytes(StandardCharsets.UTF_8);
         byte[] value = id.getBytes(StandardCharsets.UTF_8);
         ByteArrayOutputStream command = new ByteArrayOutputStream();
@@ -49,20 +53,21 @@ final class ConfigClient {
         command.write(secret.length);
         command.write(secret, 0, secret.length);
         command.write(value, 0, value.length);
-        return start(context, device, command.toByteArray(), callback);
+        return command.toByteArray();
     }
 
     /** An empty name restores the default. */
-    static ConfigClient setName(Context context, BluetoothDevice device, String name, Callback callback) {
+    static byte[] setName(String name) {
         byte[] value = name.getBytes(StandardCharsets.UTF_8);
         ByteArrayOutputStream command = new ByteArrayOutputStream();
         command.write(Protocol.CMD_SET_NAME);
         command.write(value, 0, value.length);
-        return start(context, device, command.toByteArray(), callback);
+        return command.toByteArray();
     }
 
-    private static ConfigClient start(Context context, BluetoothDevice device, byte[] command, Callback callback) {
-        ConfigClient client = new ConfigClient(command, callback);
+    /** restarts: the command restarts the controller, so losing the link after it is fine. */
+    static ConfigClient send(Context context, BluetoothDevice device, byte[] command, boolean restarts, Callback callback) {
+        ConfigClient client = new ConfigClient(command, restarts, callback);
         client.main.postDelayed(() -> client.finish("the controller did not answer"), TIMEOUT_MS);
         client.gatt = device.connectGatt(context.getApplicationContext(), false, client.gattCallback, BluetoothDevice.TRANSPORT_LE);
         return client;
@@ -83,12 +88,16 @@ final class ConfigClient {
     }
 
     private void finish(String error) {
+        finish(error, null);
+    }
+
+    private void finish(String error, ControllerState state) {
         main.post(() -> {
             if (finished)
                 return;
             finished = true;
             close();
-            callback.onResult(error);
+            callback.onResult(error, state);
         });
     }
 
@@ -109,8 +118,12 @@ final class ConfigClient {
             return;
         int event = value[0] & 0xFF;
         int status = value[1] & 0xFF;
-        if (event == Protocol.EVT_ID_SET || event == Protocol.EVT_NAME_SET || event == Protocol.EVT_DATA_ERROR)
-            finish(status == 0 ? null : Protocol.statusText(status));
+        String error = status == 0 ? null : Protocol.statusText(status);
+        if (event == Protocol.EVT_STATE)
+            finish(error, ControllerState.parse(value));
+        else if (event == Protocol.EVT_ID_SET || event == Protocol.EVT_NAME_SET || event == Protocol.EVT_ACTION
+            || event == Protocol.EVT_DATA_ERROR)
+            finish(error);
     }
 
     private final BluetoothGattCallback gattCallback = new BluetoothGattCallback() {
@@ -119,7 +132,7 @@ final class ConfigClient {
             if (newState == BluetoothProfile.STATE_CONNECTED)
                 g.requestMtu(Protocol.MTU);
             else if (newState == BluetoothProfile.STATE_DISCONNECTED)
-                finish("disconnected");
+                finish(restarts && commandWritten ? null : "disconnected");
         }
 
         @Override
@@ -154,7 +167,9 @@ final class ConfigClient {
 
         @Override
         public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic characteristic, int status) {
-            if (status != BluetoothGatt.GATT_SUCCESS)
+            if (status == BluetoothGatt.GATT_SUCCESS)
+                commandWritten = true;
+            else
                 finish("write rejected (status " + status + ")");
         }
 

@@ -30,6 +30,6 @@ bool settingsClear();
 String deviceIdLoad();
 bool deviceIdSave(const String &id);
 
-// Bluetooth name; saving an empty name restores the default.
+// Bluetooth name; saving an empty name restores the default (model + ID).
 String bleNameLoad();
 bool bleNameSave(const String &name);

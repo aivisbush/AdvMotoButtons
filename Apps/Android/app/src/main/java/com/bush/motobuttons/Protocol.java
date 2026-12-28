@@ -24,6 +24,18 @@ final class Protocol {
     static final byte CMD_ABORT = 0x03;
     static final byte CMD_SET_ID = 0x04; // password length, password, id
     static final byte CMD_SET_NAME = 0x05; // name, empty = default
+    static final byte CMD_GET_STATE = 0x06;
+    static final byte CMD_SET_VALUE = 0x07; // setting, value
+    static final byte CMD_ACTION = 0x08; // action
+
+    static final byte SET_MODE = 1;
+    static final byte SET_BRIGHTNESS = 2; // 0-255
+    static final byte SET_SCREEN = 3; // 0 off, 1 on
+    static final byte SET_ORIENTATION = 4;
+
+    static final byte ACTION_DEFAULTS = 1;
+    static final byte ACTION_RESTART = 2;
+    static final byte ACTION_FACTORY_RESET = 3;
 
     static final int EVT_STARTED = 0x01;
     static final int EVT_FINISHED = 0x02;
@@ -31,9 +43,14 @@ final class Protocol {
     static final int EVT_DATA_ERROR = 0x04;
     static final int EVT_ID_SET = 0x05;
     static final int EVT_NAME_SET = 0x06;
+    static final int EVT_STATE = 0x07; // status, mode, brightness, screen, orientation
+    static final int EVT_ACTION = 0x08;
 
     // First firmware with a controller ID (last word of the model name) and a changeable Bluetooth name.
     static final String CONFIG_MIN_VERSION = "2.5.3";
+    // First firmware whose settings the app can change; its default name is the model plus the ID.
+    static final String SETTINGS_MIN_VERSION = "2.5.4";
+    static final String DEFAULT_NAME = "Bush Moto BT";
     static final String ID_PATTERN = "[A-Za-z0-9._-]{0,12}";
     static final String ID_UNSET = "unknown";
     static final String NAME_PATTERN = "[ -~]{1,29}";
@@ -56,6 +73,7 @@ final class Protocol {
             case 7: return "wrong password";
             case 8: return "ID not accepted";
             case 9: return "name not accepted";
+            case 10: return "value not accepted";
             default: return "error " + status;
         }
     }

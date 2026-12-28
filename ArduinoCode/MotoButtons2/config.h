@@ -8,6 +8,7 @@
    inputs.*    reading and debouncing the eight inputs, orientation
    keymap.*    per-mode key tables and the HID report engine
    chords.*    button combinations (mode, display, restart, reset)
+   actions.*   what the combinations and the phone app can do
    oled.*      the 72x40 status display (OLED board only)
    led.*       status LED or RGB LED
    ble_hid.*   Bluetooth HID keyboard and consumer control
@@ -20,7 +21,7 @@
 
 // Shown on the boot screen and printed to serial at start-up. The tag
 // prefix lets the update tools read the version straight from the .bin.
-constexpr char FIRMWARE_VERSION_TAG[] = "MBFWVER=2.5.3";
+constexpr char FIRMWARE_VERSION_TAG[] = "MBFWVER=2.5.4";
 constexpr const char *FIRMWARE_VERSION = FIRMWARE_VERSION_TAG + 8;
 
 /*------------------------------ BOARD -------------------------------*/
@@ -165,15 +166,18 @@ constexpr uint32_t OLED_DIM_AFTER_MS = 30000;
 constexpr uint32_t OLED_BLANK_DISCONNECTED_MS = 60000;
 
 /*------------------------------- BLE --------------------------------*/
-/* DMD2 takes plain keys only as its paid Generic Remote Controller. Its
+/* The default Bluetooth name is BLE_DEVICE_MODEL plus the controller ID
+ * ("Bush Moto BT7"). The phone app can change it; a factory reset restores it.
+ *
+ * DMD2 takes plain keys only as its paid Generic Remote Controller. Its
  * DMD Remote slots are fed by the DMD Manage app, which accepts a remote
  * whose name contains "DMD-Remote1".."4". Remote 3 takes plain HID keys;
- * its buttons are assigned in DMD2's remote settings.
+ * its buttons are assigned in DMD2's remote settings. "Enable DMD2 support"
+ * in the phone app sets BLE_DMD_NAME.
  * Any name change needs the phone to forget the pairing before
  * re-pairing. See Docs/dmd2-recognition-notes.md.
  */
-// Default name; the phone app can change it, a factory reset restores it.
-constexpr char BLE_DEVICE_NAME[] = "DMD-Remote3";
+constexpr char BLE_DMD_NAME[] = "DMD-Remote3";
 constexpr uint8_t BLE_DEVICE_NAME_MAX_LENGTH = 29;
 constexpr char BLE_MANUFACTURER[] = "Bush";
 // Model Number shown by the phone app under the controller; tells your controllers apart.

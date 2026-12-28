@@ -31,6 +31,11 @@ final class Board {
         }
     }
 
+    /** The board has a screen instead of an RGB LED. */
+    static boolean hasScreen(String id) {
+        return ESP32C3_OLED.equals(id);
+    }
+
     private Board() {
     }
 }

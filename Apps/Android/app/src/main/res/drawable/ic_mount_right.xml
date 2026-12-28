@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joystick (ring) and the three buttons (dots). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp" android:viewportWidth="40" android:viewportHeight="40">
+    <path android:strokeColor="@android:color/white" android:strokeWidth="3"
+        android:pathData="M5,20a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z" />
+    <path android:fillColor="@android:color/white"
+        android:pathData="M29.5,9a3.5,3.5 0 1,0 7.0,0a3.5,3.5 0 1,0 -7.0,0zM29.5,20a3.5,3.5 0 1,0 7.0,0a3.5,3.5 0 1,0 -7.0,0zM29.5,31a3.5,3.5 0 1,0 7.0,0a3.5,3.5 0 1,0 -7.0,0z" />
+</vector>
