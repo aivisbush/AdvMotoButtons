@@ -15,6 +15,14 @@
         "size": 130938,
         "md5": "cc6c65d72dc217eae6174339f337fc00"
       }
+    },
+    "esp32c3": {
+      "prod": {
+        "version": "2.5.2",
+        "file": "esp32c3/prod/MotoButtons2-2.5.2.bin",
+        "size": 644832,
+        "md5": "3e23c6fb50ea90e7be375044525a3813"
+      }
     }
   }
 }
