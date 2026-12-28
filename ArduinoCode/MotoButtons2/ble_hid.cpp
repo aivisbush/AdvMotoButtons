@@ -1,6 +1,7 @@
 #include "ble_hid.h"
 #include "keymap.h"
 #include "ota.h"
+#include "settings.h"
 #include "debug.h"
 #include <NimBLEDevice.h>
 #include <NimBLEHIDDevice.h>
@@ -88,6 +89,7 @@ static const uint8_t HID_INFO_NORMALLY_CONNECTABLE = 0x02;
 static NimBLEHIDDevice *hidDevice = nullptr;
 static NimBLECharacteristic *keyboardInput = nullptr;
 static NimBLECharacteristic *consumerInput = nullptr;
+static NimBLECharacteristic *modelChar = nullptr;
 static NimBLEServer *bleServer = nullptr;
 
 static volatile bool connected = false;
@@ -172,7 +174,7 @@ class MotoButtonsServerCallbacks : public NimBLEServerCallbacks
 
 void bleBegin()
 {
-  NimBLEDevice::init(BLE_DEVICE_NAME);
+  NimBLEDevice::init(bleNameLoad().c_str());
   ble_svc_gap_device_appearance_set(BLE_APPEARANCE);
   NimBLEDevice::setPower(BLE_TX_POWER_DBM);
   NimBLEDevice::setMTU(BLE_MTU);
@@ -196,9 +198,8 @@ void bleBegin()
     ->createCharacteristic((uint16_t)0x2A26, NIMBLE_PROPERTY::READ)
     ->setValue(std::string(FIRMWARE_VERSION));
   // Model Number String, shown by the update app.
-  hidDevice->getDeviceInfoService()
-    ->createCharacteristic((uint16_t)0x2A24, NIMBLE_PROPERTY::READ)
-    ->setValue(std::string(BLE_DEVICE_MODEL));
+  modelChar = hidDevice->getDeviceInfoService()->createCharacteristic((uint16_t)0x2A24, NIMBLE_PROPERTY::READ);
+  bleUpdateModel();
   otaCreateService(bleServer);
 
   NimBLEAdvertising *advertising = NimBLEDevice::getAdvertising();
@@ -207,9 +208,7 @@ void bleBegin()
   advertising->enableScanResponse(true);
   advertising->setPreferredParams(0x06, 0x12);
 
-  NimBLEAdvertisementData scanResponse;
-  scanResponse.setName(BLE_DEVICE_NAME);
-  advertising->setScanResponseData(scanResponse);
+  bleUpdateName();
 
   if (BLE_WHITELIST_BONDED)
     loadBondedPhonesIntoWhitelist();
@@ -261,6 +260,26 @@ void bleSendConsumerPulse(uint16_t usage)
   const uint8_t releaseReport[2] = {0, 0};
   consumerInput->setValue(releaseReport, sizeof(releaseReport));
   consumerInput->notify();
+}
+
+void bleUpdateModel()
+{
+  if (modelChar == nullptr)
+    return;
+  String id = deviceIdLoad();
+  String model = String(BLE_DEVICE_MODEL) + " " + (id.isEmpty() ? String(DEVICE_ID_UNSET) : id);
+  modelChar->setValue(std::string(model.c_str()));
+  debugPrintf("Model \"%s\"\n", model.c_str());
+}
+
+void bleUpdateName()
+{
+  std::string name = bleNameLoad().c_str();
+  NimBLEDevice::setDeviceName(name);
+  NimBLEAdvertisementData scanResponse;
+  scanResponse.setName(name);
+  NimBLEDevice::getAdvertising()->setScanResponseData(scanResponse);
+  debugPrintf("BLE name \"%s\"\n", name.c_str());
 }
 
 bool bleClearBonds()

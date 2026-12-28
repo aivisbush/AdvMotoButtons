@@ -216,7 +216,18 @@ service means every phone must forget and re-pair (Android caches the service li
 **Watchdog.** The IDF task watchdog is reconfigured to `WATCHDOG_TIMEOUT_MS` (10 s) and the loop
 task subscribed. The longest blocking call is the 2 s factory-reset message; keep it that way.
 
-**Settings** are schema-versioned (`ver` key, currently 2). Adding a field means bumping the
+**Controller ID.** Stored in its own NVS namespace `mbdevice` (key `id`), which `settingsClear()` does
+not touch. The Model Number (0x2A24) is `BLE_DEVICE_MODEL` + space + ID, or `unknown` when unset. The app
+(`ConfigClient.java`) sets it with command `0x04` on the OTA control characteristic (password length,
+password, ID), answered by event `0x05`; no new GATT entry, so no re-pairing. The controller checks
+`DEVICE_ID_PASSWORD`. nRF52840 has no ID.
+
+**Bluetooth name.** `BLE_DEVICE_NAME` is the default; a name set by the app (command `0x05`, event `0x06`, no
+password, empty = default) is key `blename` in the settings namespace, so a factory reset restores the
+default. It applies at once to GAP and the scan response; the app reads it from GAP 0x2A00 because Android
+caches the name from pairing.
+
+**Settings** are schema-versioned (`ver` key, currently 3). Adding a field means bumping the
 version and handling the migration in `settingsLoad()`.
 
 ## Debug switches
@@ -234,8 +245,7 @@ Both in `config.h`:
   bootloader accepts BLE DFU with the shared bond.
 - `esp32c3` and `esp32c6` profiles (2.5.0) are compile-checked only, **not flashed**. Against their
   old branches they gain Locus, the non-keyboard HID, `DMD-Remote3`, OTA, A+C restart and the
-  post-boot orientation window; A+B now switches the steady LED colour off/on instead of stepping
-  brightness; the C3's DMD2 centre key is now `F5` (was `F8`). Settings start from defaults.
+  post-boot orientation window; the C3's DMD2 centre key is now `F5` (was `F8`). Settings start from defaults.
 - The joystick leakage is worked around, not repaired - the pod should be cleaned and dried, or
   given 10 kOhm pull-ups per line.
 - `Wiring/Wiring_Diagram_MotoButtons2_analog_mod.png` still shows the original nRF52840 drawing.

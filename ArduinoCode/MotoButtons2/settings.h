@@ -13,6 +13,7 @@ struct Settings
   uint8_t orientation;
   bool oledEnabled;
   uint8_t oledContrast;
+  uint8_t ledBrightness;
 };
 
 extern Settings settings;
@@ -24,3 +25,11 @@ bool settingsLoad();
 bool settingsSave();
 // Erases the namespace. Bonds are cleared separately by the BLE unit.
 bool settingsClear();
+
+// Controller ID, stored apart from the settings; empty when not set.
+String deviceIdLoad();
+bool deviceIdSave(const String &id);
+
+// Bluetooth name; saving an empty name restores the default.
+String bleNameLoad();
+bool bleNameSave(const String &name);

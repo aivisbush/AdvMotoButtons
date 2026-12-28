@@ -29,6 +29,8 @@ final class ControllerProbe {
     static final class Result {
         boolean isController;
         boolean canUpdate;
+        boolean canConfigure;
+        String name; // current name; the phone keeps the one from pairing
         String version = "?";
         String board = Board.ESP32C3_OLED; // older firmware did not report a board
         String manufacturer;
@@ -52,6 +54,7 @@ final class ControllerProbe {
     private BluetoothGatt gatt;
     private boolean finished;
     private boolean boardReported;
+    private boolean hasOtaService;
 
     private ControllerProbe(BluetoothDevice device, Callback callback) {
         this.device = device;
@@ -74,6 +77,7 @@ final class ControllerProbe {
                 gatt.disconnect();
                 gatt.close();
             }
+            result.canConfigure = hasOtaService && FirmwareFile.compareVersions(result.version, Protocol.CONFIG_MIN_VERSION) >= 0;
             result.isController = complete && (result.canUpdate || boardReported);
             callback.onResult(device, result);
         });
@@ -99,6 +103,8 @@ final class ControllerProbe {
                 String version = text(value);
                 if (version != null)
                     result.version = version;
+            } else if (uuid.equals(Protocol.DEVICE_NAME)) {
+                result.name = text(value);
             } else if (uuid.equals(Protocol.MANUFACTURER_NAME)) {
                 result.manufacturer = text(value);
             } else if (uuid.equals(Protocol.MODEL_NUMBER)) {
@@ -127,7 +133,8 @@ final class ControllerProbe {
 
         @Override
         public void onServicesDiscovered(BluetoothGatt g, int status) {
-            result.canUpdate = g.getService(Protocol.OTA_SERVICE) != null
+            hasOtaService = g.getService(Protocol.OTA_SERVICE) != null;
+            result.canUpdate = hasOtaService
                 || g.getService(Protocol.NORDIC_DFU_SERVICE) != null;
             BluetoothGattService info = g.getService(Protocol.DEVICE_INFO_SERVICE);
             if (info == null) {
@@ -140,6 +147,10 @@ final class ControllerProbe {
                 if (characteristic != null)
                     reads.add(characteristic);
             }
+            BluetoothGattService gap = g.getService(Protocol.GAP_SERVICE);
+            BluetoothGattCharacteristic name = gap == null ? null : gap.getCharacteristic(Protocol.DEVICE_NAME);
+            if (name != null)
+                reads.add(name);
             readNext();
         }
 

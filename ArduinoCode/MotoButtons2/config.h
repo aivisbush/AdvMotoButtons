@@ -20,7 +20,7 @@
 
 // Shown on the boot screen and printed to serial at start-up. The tag
 // prefix lets the update tools read the version straight from the .bin.
-constexpr char FIRMWARE_VERSION_TAG[] = "MBFWVER=2.5.2";
+constexpr char FIRMWARE_VERSION_TAG[] = "MBFWVER=2.5.3";
 constexpr const char *FIRMWARE_VERSION = FIRMWARE_VERSION_TAG + 8;
 
 /*------------------------------ BOARD -------------------------------*/
@@ -64,9 +64,12 @@ constexpr uint8_t STATUS_LED_CONNECTED_BRIGHTNESS = 12;
 
 /* RGB LED (boards without OLED), common anode. Blinks blue while waiting
  * for a phone, shows the mode colour once connected, blinks long on a mode
- * change. A+B switches the steady colour off and on.
+ * change. Hold A+B to step the brightness.
  */
-constexpr uint8_t RGB_LED_BRIGHTNESS = 255;
+constexpr uint8_t RGB_LED_DEFAULT_BRIGHTNESS = 255;
+constexpr uint8_t RGB_LED_BRIGHTNESS_STEP = 20;
+constexpr uint16_t RGB_LED_BRIGHTNESS_STEP_MS = 200;
+constexpr uint16_t RGB_LED_OFF_PAUSE_MS = 1500; // pause at "off"
 constexpr uint16_t RGB_LED_WAITING_BLINK_MS = 200;
 constexpr uint16_t RGB_LED_MODE_BLINK_MS = 600;
 constexpr uint16_t RGB_LED_FLASH_MS = 250;
@@ -119,7 +122,7 @@ constexpr uint16_t OSMAND_DIRECTION_KEY_DOWN_MS = 30;
 constexpr uint16_t OSMAND_DIRECTION_KEY_UP_MS = 30;
 
 // Chord hold times.
-constexpr uint16_t MODE_TOGGLE_MS = 1000;    // B+C mode change, A+B display toggle
+constexpr uint16_t MODE_TOGGLE_MS = 1000;    // B+C mode change, A+B display toggle or LED brightness
 constexpr uint16_t MODE_RESET_MS = 5000;     // A+B+C factory reset, A+C restart
 
 // Main loop pause, so the CPU idles between input scans.
@@ -169,10 +172,16 @@ constexpr uint32_t OLED_BLANK_DISCONNECTED_MS = 60000;
  * Any name change needs the phone to forget the pairing before
  * re-pairing. See Docs/dmd2-recognition-notes.md.
  */
+// Default name; the phone app can change it, a factory reset restores it.
 constexpr char BLE_DEVICE_NAME[] = "DMD-Remote3";
+constexpr uint8_t BLE_DEVICE_NAME_MAX_LENGTH = 29;
 constexpr char BLE_MANUFACTURER[] = "Bush";
 // Model Number shown by the phone app under the controller; tells your controllers apart.
-constexpr char BLE_DEVICE_MODEL[] = "Bush Moto BT0 C3";
+constexpr char BLE_DEVICE_MODEL[] = "Bush Moto BT";
+// Controller ID, set in the phone app and shown after the model; kept on factory reset.
+constexpr char DEVICE_ID_PASSWORD[] = "ktm";
+constexpr char DEVICE_ID_UNSET[] = "unknown";
+constexpr uint8_t DEVICE_ID_MAX_LENGTH = 12;
 constexpr int8_t BLE_TX_POWER_DBM = 9;
 
 /* Generic HID, not HID keyboard: Samsung takes a keyboard appearance as a

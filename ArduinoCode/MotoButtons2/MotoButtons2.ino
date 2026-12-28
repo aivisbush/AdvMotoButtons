@@ -34,7 +34,7 @@ void setup()
     Serial.begin(115200);
 
   settingsLoad();
-  ledBegin();
+  ledBegin(settings.ledBrightness);
   inputsBegin(settings.orientation);
   oledBegin(settings.oledEnabled, settings.oledContrast);
   oledShowBootScreen();
@@ -49,7 +49,6 @@ void setup()
 
   watchdogBegin();
   oledUpdate(bleConnected(), getModeName(settings.mode), true);
-  ledSetEnabled(settings.oledEnabled);
   ledShowMode();
 }
 
@@ -186,8 +185,8 @@ static const char *resetReasonName(esp_reset_reason_t reason)
 
 static void logBootSummary()
 {
-  debugPrintf("\nMotoButtons 2 v%s (%s), BLE name \"%s\"\n", FIRMWARE_VERSION, BOARD_NAME, BLE_DEVICE_NAME);
+  debugPrintf("\nMotoButtons 2 v%s (%s)\n", FIRMWARE_VERSION, BOARD_NAME);
   debugPrintf("Reset reason: %s\n", resetReasonName(esp_reset_reason()));
-  debugPrintf("Mode %s, orientation %u, OLED %s, contrast %u\n", getModeName(settings.mode),
-              settings.orientation, settings.oledEnabled ? "on" : "off", settings.oledContrast);
+  debugPrintf("Mode %s, orientation %u, OLED %s, contrast %u, LED brightness %u\n", getModeName(settings.mode),
+              settings.orientation, settings.oledEnabled ? "on" : "off", settings.oledContrast, settings.ledBrightness);
 }

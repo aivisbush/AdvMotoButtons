@@ -6,6 +6,8 @@
  *   control write  0x01 START  size(u32) md5(16 bytes)
  *                  0x02 FINISH
  *                  0x03 ABORT
+ *                  0x04 SET_ID  password length(u8) password id (empty id clears it)
+ *                  0x05 SET_NAME  Bluetooth name (empty restores the default)
  *   data write     the next image bytes, in order, written with response
  *   control notify event(u8) status(u8) value(u32), see OtaEvent/OtaStatus
  */

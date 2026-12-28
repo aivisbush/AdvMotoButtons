@@ -7,14 +7,14 @@
 #include <Arduino.h>
 #include "config.h"
 
-void ledBegin();
+void ledBegin(uint8_t brightness);
 // Call every loop.
 void ledUpdate(bool connected, Mode mode);
 // RGB only: one long blink in the new mode's colour.
 void ledShowMode();
 // RGB only: count orange flashes (orientation set, reset).
 void ledFlash(uint8_t count);
-// RGB only: false leaves the LED dark once connected.
-void ledSetEnabled(bool on);
+// RGB only: 0 is off, 255 full.
+void ledSetBrightness(uint8_t brightness);
 // Keeps the LED running for ms, for a blocking moment such as a reset.
 void ledWait(uint16_t ms);

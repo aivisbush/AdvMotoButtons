@@ -159,6 +159,20 @@ also offer newer beta releases, and **Use a firmware file** installs a firmware 
 (ESP32: the app image `MotoButtons2.ino.bin`, not the merged one; nRF52840: the `.zip` package). The first firmware with the update service
 has to be flashed by USB once, and every phone must then forget and re-pair the controller.
 
+### Controller ID
+With several controllers, give each an ID (ESP32 boards, firmware 2.5.3, app 1.8): select the controller
+in the app, tap **Change ID**, enter up to 12 letters, digits, `.`, `_` or `-` and the master password
+(`DEVICE_ID_PASSWORD` in [config.h](ArduinoCode/MotoButtons2/config.h)). The ID is shown after the
+model name; `unknown` means not set, an empty ID clears it. It survives factory resets and firmware
+updates, but not a full flash erase or flashing the merged image.
+
+### Bluetooth name
+The name is `DMD-Remote3` until you change it in the app: **Change name**, no password (ESP32 boards,
+firmware 2.5.3, app 1.8). Choose a custom name, the default, or the model and ID (`Bush Moto BT 7`; it does
+not follow later ID changes). DMD2 needs `DMD-Remote3` in the name; the app warns when it is missing. A
+factory reset also brings the default back; firmware updates keep the name.
+After a change, forget the controller on the phone, wait 90 seconds and pair again.
+
 ### Publishing releases
 The site is the `gh-pages` branch (Settings > Pages > Deploy from a branch > `gh-pages` / root). A tag
 builds, checks and publishes one board's firmware ([release.yml](.github/workflows/release.yml)):
@@ -193,9 +207,9 @@ up: app updates must be signed with the same key.
 | Buttons | Hold | Action |
 |---|---|---|
 | B + C | 1 s | Next mode |
-| A + B | 1 s | Display on / off |
+| A + B | 1 s | Display on / off; boards without a display: LED brightness while held |
 | A + C | 5 s | Restart the controller (countdown on screen) |
-| A + B + C | 5 s | Factory reset: settings and Bluetooth bonds (countdown on screen) |
+| A + B + C | 5 s | Factory reset: settings and Bluetooth bonds (countdown on screen); the Bluetooth name returns to the default, the controller ID stays |
 
 While two or three buttons are held, none of them is sent as a key. A lone A, B or C press is sent
 about 50 ms after it is registered, so a chord pressed as one movement never leaks a key to the
@@ -240,7 +254,8 @@ phone and pair afresh.
 Same firmware as the OLED build, with an RGB LED instead of the display:
 - LED: orange while starting, blinking blue while waiting for a phone, steady mode colour once
   connected (DMD2 blue, OsmAnd green, Locus orange, Media magenta), one long blink on a mode change
-- **A+B** held switches the steady colour off and on (the blinking and flashes stay)
+- **A+B** held changes the LED brightness; "off" pauses 1.5 s so it is easy to release. Off also hides
+  the blinking and flashes. Saved on release
 - Orientation: as on the OLED build; the LED flashes orange 1 to 4 times to confirm
 - **A+B+C** for 5 s: factory reset, 4 orange flashes. **A+C** for 5 s restarts
 - Buttons and joystick switch to 3V3; on the C3 the joystick centre switches to GND

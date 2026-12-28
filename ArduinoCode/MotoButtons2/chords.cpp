@@ -11,6 +11,8 @@
 // Set when a chord fires; cleared once A, B and C are all released, so
 // the chord's buttons never leak as keys on the way up.
 static bool chordLatched = false;
+static bool ledAdjusting = false;
+static unsigned long ledStepMs = 0;
 // Seconds value last shown by a countdown, -1 when none is on screen.
 static int8_t countdownShown = -1;
 
@@ -79,9 +81,33 @@ static void toggleDisplay()
   settings.oledEnabled = !settings.oledEnabled;
   keymapReleaseAll();
   oledSetEnabled(settings.oledEnabled);
-  ledSetEnabled(settings.oledEnabled);
   settingsSave();
   debugPrintf("Display %s\n", settings.oledEnabled ? "enabled" : "disabled");
+}
+
+static void stepLedBrightness()
+{
+  if (settings.ledBrightness == 255)
+    settings.ledBrightness = 0;
+  else
+    settings.ledBrightness = (uint8_t)min(255, settings.ledBrightness + RGB_LED_BRIGHTNESS_STEP);
+  ledStepMs = millis();
+  ledSetBrightness(settings.ledBrightness);
+  debugPrintf("LED brightness %u\n", settings.ledBrightness);
+}
+
+// Steps while A+B stay held, saves on release.
+static void updateLedAdjusting(bool held)
+{
+  if (!held)
+  {
+    ledAdjusting = false;
+    settingsSave();
+    return;
+  }
+  uint16_t intervalMs = settings.ledBrightness == 0 ? RGB_LED_OFF_PAUSE_MS : RGB_LED_BRIGHTNESS_STEP_MS;
+  if (millis() - ledStepMs >= intervalMs)
+    stepLedBrightness();
 }
 
 void chordsUpdate(bool connected)
@@ -92,6 +118,8 @@ void chordsUpdate(bool connected)
 
   if (chordLatched)
   {
+    if (ledAdjusting)
+      updateLedAdjusting(a && b);
     if (!a && !b && !c)
       chordLatched = false;
     return;
@@ -133,7 +161,16 @@ void chordsUpdate(bool connected)
     if (minHeld(buttonHeldMs(BUTTON_A), buttonHeldMs(BUTTON_B)) >= MODE_TOGGLE_MS)
     {
       chordLatched = true;
-      toggleDisplay();
+      if (BOARD_HAS_OLED)
+      {
+        toggleDisplay();
+      }
+      else
+      {
+        ledAdjusting = true;
+        keymapReleaseAll();
+        stepLedBrightness();
+      }
     }
     return;
   }

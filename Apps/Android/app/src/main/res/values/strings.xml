@@ -16,4 +16,17 @@
     <string name="close">Close</string>
     <string name="remove_app">Remove this app</string>
     <string name="remove_hint">The controller keeps working without this app. Open the setup page again for the next update.</string>
+    <string name="change_id">Change ID</string>
+    <string name="controller_id">Controller ID</string>
+    <string name="controller_id_help">Letters, digits, . _ - or empty to clear</string>
+    <string name="master_password">Master password</string>
+    <string name="change_name">Change name</string>
+    <string name="bluetooth_name">Bluetooth name</string>
+    <string name="bluetooth_name_help">DMD2 needs DMD-Remote3 in the name</string>
+    <string name="name_custom">Custom name</string>
+    <string name="name_default">Default: %1$s</string>
+    <string name="name_model">Model and ID: %1$s</string>
+    <string name="name_model_no_id">Model and ID (set the ID first)</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
 </resources>

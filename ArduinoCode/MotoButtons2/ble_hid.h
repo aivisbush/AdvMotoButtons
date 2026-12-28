@@ -18,3 +18,7 @@ void bleSendKeyboardReport(const uint8_t keys[KEY_REPORT_SIZE]);
 // Press and release of one consumer usage.
 void bleSendConsumerPulse(uint16_t usage);
 bool bleClearBonds();
+// Model Number = BLE_DEVICE_MODEL + controller ID; call after the ID changes.
+void bleUpdateModel();
+// Applies the saved Bluetooth name; phones must forget and re-pair to see it.
+void bleUpdateName();

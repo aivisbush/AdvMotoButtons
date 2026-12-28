@@ -2,6 +2,8 @@
 #include "config.h"
 #include "debug.h"
 #include "oled.h"
+#include "ble_hid.h"
+#include "settings.h"
 #include <NimBLEDevice.h>
 #include <Update.h>
 
@@ -14,7 +16,9 @@ enum OtaCommand : uint8_t
 {
   OTA_CMD_START = 0x01,
   OTA_CMD_FINISH = 0x02,
-  OTA_CMD_ABORT = 0x03
+  OTA_CMD_ABORT = 0x03,
+  OTA_CMD_SET_ID = 0x04,
+  OTA_CMD_SET_NAME = 0x05
 };
 
 enum OtaEvent : uint8_t
@@ -22,7 +26,9 @@ enum OtaEvent : uint8_t
   OTA_EVT_STARTED = 0x01,
   OTA_EVT_FINISHED = 0x02,
   OTA_EVT_ABORTED = 0x03,
-  OTA_EVT_DATA_ERROR = 0x04
+  OTA_EVT_DATA_ERROR = 0x04,
+  OTA_EVT_ID_SET = 0x05,
+  OTA_EVT_NAME_SET = 0x06
 };
 
 enum OtaStatus : uint8_t
@@ -33,7 +39,10 @@ enum OtaStatus : uint8_t
   OTA_ERR_WRITE = 3,
   OTA_ERR_SIZE = 4,        // more or fewer bytes than announced
   OTA_ERR_VERIFY = 5,      // MD5 or image check failed
-  OTA_ERR_BAD_COMMAND = 6
+  OTA_ERR_BAD_COMMAND = 6,
+  OTA_ERR_PASSWORD = 7,
+  OTA_ERR_BAD_ID = 8,
+  OTA_ERR_BAD_NAME = 9
 };
 
 enum class OtaState : uint8_t
@@ -136,6 +145,52 @@ static void finishUpdate()
   notifyStatus(OTA_EVT_FINISHED, OTA_OK, bytesWritten);
 }
 
+static bool isValidDeviceId(const String &id)
+{
+  if (id.length() > DEVICE_ID_MAX_LENGTH)
+    return false;
+  for (char c : id)
+  {
+    if (!isalnum((unsigned char)c) && c != '-' && c != '_' && c != '.')
+      return false;
+  }
+  return true;
+}
+
+static OtaStatus setDeviceId(const uint8_t *data, size_t length)
+{
+  if (length < 2 || length < (size_t)2 + data[1])
+    return OTA_ERR_BAD_COMMAND;
+
+  size_t passwordLength = data[1];
+  if (passwordLength != strlen(DEVICE_ID_PASSWORD) || memcmp(data + 2, DEVICE_ID_PASSWORD, passwordLength) != 0)
+    return OTA_ERR_PASSWORD;
+
+  String id((const char *)data + 2 + passwordLength, length - 2 - passwordLength);
+  if (!isValidDeviceId(id))
+    return OTA_ERR_BAD_ID;
+  if (!deviceIdSave(id))
+    return OTA_ERR_WRITE;
+  bleUpdateModel();
+  return OTA_OK;
+}
+
+static OtaStatus setBleName(const uint8_t *data, size_t length)
+{
+  String name((const char *)data + 1, length - 1);
+  if (name.length() > BLE_DEVICE_NAME_MAX_LENGTH)
+    return OTA_ERR_BAD_NAME;
+  for (char c : name)
+  {
+    if (c < ' ' || c > '~')
+      return OTA_ERR_BAD_NAME;
+  }
+  if (!bleNameSave(name))
+    return OTA_ERR_WRITE;
+  bleUpdateName();
+  return OTA_OK;
+}
+
 class ControlCallbacks : public NimBLECharacteristicCallbacks
 {
   void onWrite(NimBLECharacteristic *characteristic, NimBLEConnInfo &connInfo) override
@@ -156,6 +211,12 @@ class ControlCallbacks : public NimBLECharacteristicCallbacks
       abortUpdate();
       setState(OtaState::Idle);
       notifyStatus(OTA_EVT_ABORTED, OTA_OK, bytesWritten);
+      break;
+    case OTA_CMD_SET_ID:
+      notifyStatus(OTA_EVT_ID_SET, setDeviceId(value.data(), value.length()), 0);
+      break;
+    case OTA_CMD_SET_NAME:
+      notifyStatus(OTA_EVT_NAME_SET, setBleName(value.data(), value.length()), 0);
       break;
     default:
       notifyStatus(OTA_EVT_DATA_ERROR, OTA_ERR_BAD_COMMAND, 0);

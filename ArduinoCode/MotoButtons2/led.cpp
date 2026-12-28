@@ -14,7 +14,7 @@ static const uint16_t MODE_BLINK_GAP_MS = 150;
 
 static bool lastConnected = false;
 static Mode lastMode = DEFAULT_MODE;
-static bool enabled = true;
+static uint8_t rgbBrightness = RGB_LED_DEFAULT_BRIGHTNESS;
 static unsigned long flashStartMs = 0;
 static uint8_t flashCount = 0;
 static unsigned long modeBlinkStartMs = 0;
@@ -76,15 +76,18 @@ static Rgb modeColor(Mode mode)
 // Common anode: 255 is off.
 static uint8_t anodeLevel(uint8_t channel)
 {
-  return (uint8_t)(255 - ((uint16_t)channel * RGB_LED_BRIGHTNESS + 127) / 255);
+  return (uint8_t)(255 - ((uint16_t)channel * rgbBrightness + 127) / 255);
 }
 
 static void setRgb(const Rgb &color)
 {
   static Rgb shown = {1, 1, 1};
-  if (color.red == shown.red && color.green == shown.green && color.blue == shown.blue)
+  static uint8_t shownBrightness = 0;
+  if (color.red == shown.red && color.green == shown.green && color.blue == shown.blue &&
+      rgbBrightness == shownBrightness)
     return;
   shown = color;
+  shownBrightness = rgbBrightness;
   analogWrite(PIN_LED_RED, anodeLevel(color.red));
   analogWrite(PIN_LED_GREEN, anodeLevel(color.green));
   analogWrite(PIN_LED_BLUE, anodeLevel(color.blue));
@@ -119,12 +122,13 @@ static void rgbUpdate(bool connected, Mode mode)
   if (!connected)
     setRgb((now / RGB_LED_WAITING_BLINK_MS) % 2 == 0 ? RGB_BLUE : RGB_OFF);
   else
-    setRgb(enabled ? modeColor(mode) : RGB_OFF);
+    setRgb(modeColor(mode));
 }
 
 /*------------------------------ common ------------------------------*/
-void ledBegin()
+void ledBegin(uint8_t brightness)
 {
+  rgbBrightness = brightness;
   if (BOARD_HAS_RGB_LED)
   {
     pinMode(PIN_LED_RED, OUTPUT);
@@ -161,9 +165,9 @@ void ledFlash(uint8_t count)
   flashCount = count;
 }
 
-void ledSetEnabled(bool on)
+void ledSetBrightness(uint8_t brightness)
 {
-  enabled = on;
+  rgbBrightness = brightness;
 }
 
 void ledWait(uint16_t ms)

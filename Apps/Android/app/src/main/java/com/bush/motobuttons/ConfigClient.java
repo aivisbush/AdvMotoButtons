@@ -1,0 +1,146 @@
+package com.bush.motobuttons;
+
+import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattDescriptor;
+import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothProfile;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+
+/** Saves the controller's ID or Bluetooth name. */
+@SuppressLint("MissingPermission")
+final class ConfigClient {
+    interface Callback {
+        /** error is null when saved. */
+        void onResult(String error);
+    }
+
+    private static final long TIMEOUT_MS = 10000;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final byte[] command;
+    private final Callback callback;
+    private BluetoothGatt gatt;
+    private BluetoothGattCharacteristic control;
+    private boolean finished;
+
+    private ConfigClient(byte[] command, Callback callback) {
+        this.command = command;
+        this.callback = callback;
+    }
+
+    /** An empty id clears it; the controller checks the password. */
+    static ConfigClient setId(Context context, BluetoothDevice device, String password, String id, Callback callback) {
+        byte[] secret = password.getBytes(StandardCharsets.UTF_8);
+        byte[] value = id.getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream command = new ByteArrayOutputStream();
+        command.write(Protocol.CMD_SET_ID);
+        command.write(secret.length);
+        command.write(secret, 0, secret.length);
+        command.write(value, 0, value.length);
+        return start(context, device, command.toByteArray(), callback);
+    }
+
+    /** An empty name restores the default. */
+    static ConfigClient setName(Context context, BluetoothDevice device, String name, Callback callback) {
+        byte[] value = name.getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream command = new ByteArrayOutputStream();
+        command.write(Protocol.CMD_SET_NAME);
+        command.write(value, 0, value.length);
+        return start(context, device, command.toByteArray(), callback);
+    }
+
+    private static ConfigClient start(Context context, BluetoothDevice device, byte[] command, Callback callback) {
+        ConfigClient client = new ConfigClient(command, callback);
+        client.main.postDelayed(() -> client.finish("the controller did not answer"), TIMEOUT_MS);
+        client.gatt = device.connectGatt(context.getApplicationContext(), false, client.gattCallback, BluetoothDevice.TRANSPORT_LE);
+        return client;
+    }
+
+    /** Stops without calling back. */
+    void cancel() {
+        finished = true;
+        close();
+    }
+
+    private void close() {
+        main.removeCallbacksAndMessages(null);
+        if (gatt != null) {
+            gatt.disconnect();
+            gatt.close();
+        }
+    }
+
+    private void finish(String error) {
+        main.post(() -> {
+            if (finished)
+                return;
+            finished = true;
+            close();
+            callback.onResult(error);
+        });
+    }
+
+    private void onNotification(byte[] value) {
+        if (value == null || value.length < 2)
+            return;
+        int event = value[0] & 0xFF;
+        int status = value[1] & 0xFF;
+        if (event == Protocol.EVT_ID_SET || event == Protocol.EVT_NAME_SET || event == Protocol.EVT_DATA_ERROR)
+            finish(status == 0 ? null : Protocol.statusText(status));
+    }
+
+    private final BluetoothGattCallback gattCallback = new BluetoothGattCallback() {
+        @Override
+        public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
+            if (newState == BluetoothProfile.STATE_CONNECTED)
+                g.requestMtu(Protocol.MTU);
+            else if (newState == BluetoothProfile.STATE_DISCONNECTED)
+                finish("disconnected");
+        }
+
+        @Override
+        public void onMtuChanged(BluetoothGatt g, int mtu, int status) {
+            g.discoverServices();
+        }
+
+        @Override
+        public void onServicesDiscovered(BluetoothGatt g, int status) {
+            BluetoothGattService service = g.getService(Protocol.OTA_SERVICE);
+            control = service == null ? null : service.getCharacteristic(Protocol.OTA_CONTROL);
+            if (control == null || !GattCompat.enableNotifications(g, control))
+                finish("not supported by this controller");
+        }
+
+        @Override
+        public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor descriptor, int status) {
+            if (status != BluetoothGatt.GATT_SUCCESS || !GattCompat.write(g, control, command))
+                finish("could not write (is the controller paired?)");
+        }
+
+        @Override
+        public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic characteristic, int status) {
+            if (status != BluetoothGatt.GATT_SUCCESS)
+                finish("write rejected (status " + status + ")");
+        }
+
+        @Override
+        public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic characteristic, byte[] value) {
+            onNotification(value);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic characteristic) {
+            onNotification(characteristic.getValue());
+        }
+    };
+}
