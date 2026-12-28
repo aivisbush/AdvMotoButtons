@@ -121,13 +121,20 @@ jobs:
 
       - name: Build app
         working-directory: Apps/Android
-        run: chmod +x gradlew && ./gradlew assembleRelease
+        run: |
+          chmod +x gradlew && ./gradlew assembleRelease
+          # The version in build.gradle must match the tag.
+          built=$(jq -r '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          if [ "$built" != "${GITHUB_REF_NAME#app/v}" ]; then
+            echo "::error::The app says version '$built', the tag says '${GITHUB_REF_NAME#app/v}'"; exit 1
+          fi
 
       - name: Add to the site (gh-pages)
         run: |
           git fetch origin gh-pages
           git worktree add pages origin/gh-pages
-          python3 .github/scripts/publish.py --site pages --app Apps/Android/app/build/outputs/apk/release/app-release.apk
+          python3 .github/scripts/publish.py --site pages --app Apps/Android/app/build/outputs/apk/release/app-release.apk \
+            --app-version "${GITHUB_REF_NAME#app/v}"
           cd pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

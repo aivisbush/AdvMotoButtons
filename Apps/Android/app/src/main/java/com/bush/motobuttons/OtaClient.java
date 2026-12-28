@@ -36,6 +36,9 @@ final class OtaClient implements FirmwareUpdate {
     private int chunkSize = 20;
     private int offset;
     private boolean finished;
+    // Android may report the MTU and the services more than once.
+    private boolean discovering;
+    private boolean startSent;
     // Data starts only after both: the START write completed and the
     // controller's STARTED notification (either may arrive first).
     private boolean startWritten;
@@ -97,6 +100,18 @@ final class OtaClient implements FirmwareUpdate {
             }
             listener.onFinished(success, message);
         });
+    }
+
+    /** The phone may still be busy with another request, so try for a few seconds. */
+    private void subscribe(int triesLeft) {
+        if (finished)
+            return;
+        if (GattCompat.enableNotifications(gatt, control))
+            return;
+        if (triesLeft == 0)
+            fail("the phone's Bluetooth is busy; try again");
+        else
+            main.postDelayed(() -> subscribe(triesLeft - 1), 300);
     }
 
     private void sendStart() {
@@ -186,13 +201,19 @@ final class OtaClient implements FirmwareUpdate {
         @Override
         public void onMtuChanged(BluetoothGatt g, int mtu, int statusCode) {
             kick();
+            if (discovering)
+                return;
+            discovering = true;
             chunkSize = Math.max(20, mtu - 3);
-            g.discoverServices();
+            if (!g.discoverServices())
+                fail("could not read the controller's services");
         }
 
         @Override
         public void onServicesDiscovered(BluetoothGatt g, int statusCode) {
             kick();
+            if (control != null)
+                return;
             BluetoothGattService service = g.getService(Protocol.OTA_SERVICE);
             if (service == null) {
                 fail("this device has no Moto Buttons update service");
@@ -200,8 +221,10 @@ final class OtaClient implements FirmwareUpdate {
             }
             control = service.getCharacteristic(Protocol.OTA_CONTROL);
             data = service.getCharacteristic(Protocol.OTA_DATA);
-            if (control == null || data == null || !GattCompat.enableNotifications(g, control))
-                fail("update service incomplete");
+            if (control == null || data == null || control.getDescriptor(Protocol.CCCD) == null)
+                fail("the phone has an old service list; forget the controller and pair it again");
+            else
+                main.post(() -> subscribe(10));
         }
 
         @Override
@@ -211,6 +234,9 @@ final class OtaClient implements FirmwareUpdate {
                 fail("could not enable notifications (is the controller paired?)");
                 return;
             }
+            if (startSent)
+                return;
+            startSent = true;
             sendStart();
         }
 

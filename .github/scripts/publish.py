@@ -2,7 +2,7 @@
 """Adds a firmware image (and optionally the Android app) to the Moto Buttons site.
 
 The site is the gh-pages branch, where index.html is edited; this adds
-moto-buttons.apk and
+moto-buttons.apk, app.json {"version"} (shown on the page) and
   firmware/<board>/<channel>/MotoButtons2-<version>.bin  (.zip DFU package for nrf52840)
   firmware/latest.json  {"boards": {"<board>": {"prod": {...}, "beta": {...}}}}
 Each entry: {"version", "file", "size", "md5"}. Other boards and channels are kept.
@@ -10,7 +10,7 @@ Version and board come from the MBFWVER= / MBBOARD= tags inside the image.
 
   publish.py --site <gh-pages checkout> --firmware MotoButtons2.ino.bin --channel prod|beta
              [--expect-board esp32c3-oled] [--expect-version 2.4.0]
-  publish.py --site <gh-pages checkout> --app app-release.apk
+  publish.py --site <gh-pages checkout> --app app-release.apk --app-version 1.8.1
 """
 import argparse
 import hashlib
@@ -84,7 +84,10 @@ def main():
     parser.add_argument('--expect-board')
     parser.add_argument('--expect-version')
     parser.add_argument('--app')
+    parser.add_argument('--app-version')
     args = parser.parse_args()
+    if args.app and not args.app_version:
+        parser.error('--app needs --app-version')
 
     args.site.mkdir(parents=True, exist_ok=True)
     (args.site / '.nojekyll').touch()
@@ -92,7 +95,8 @@ def main():
         publish_firmware(args.site, args.firmware, args.channel, args.expect_board, args.expect_version)
     if args.app:
         shutil.copy2(args.app, args.site / 'moto-buttons.apk')
-        print(f'Published app ({Path(args.app).stat().st_size} bytes)')
+        (args.site / 'app.json').write_text(json.dumps({'version': args.app_version}) + '\n')
+        print(f'Published app {args.app_version} ({Path(args.app).stat().st_size} bytes)')
 
 
 if __name__ == '__main__':

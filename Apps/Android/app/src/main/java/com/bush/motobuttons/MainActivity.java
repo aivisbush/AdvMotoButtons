@@ -123,6 +123,7 @@ public class MainActivity extends AppCompatActivity {
         doneText = findViewById(R.id.doneText);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setSubtitle(getString(R.string.subtitle) + "  ·  v" + BuildConfig.VERSION_NAME);
         toolbar.inflateMenu(R.menu.main);
         wantBeta = getPreferences(MODE_PRIVATE).getBoolean("beta", false);
         toolbar.getMenu().findItem(R.id.action_beta).setChecked(wantBeta);

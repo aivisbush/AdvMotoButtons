@@ -31,6 +31,9 @@ final class ConfigClient {
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic control;
     private boolean finished;
+    // Android may report the MTU and the services more than once.
+    private boolean discovering;
+    private boolean commandSent;
 
     private ConfigClient(byte[] command, Callback callback) {
         this.command = command;
@@ -89,6 +92,18 @@ final class ConfigClient {
         });
     }
 
+    /** The phone may still be busy with another request, so try for a few seconds. */
+    private void subscribe(int triesLeft) {
+        if (finished)
+            return;
+        if (GattCompat.enableNotifications(gatt, control))
+            return;
+        if (triesLeft == 0)
+            finish("the phone's Bluetooth is busy; try again");
+        else
+            main.postDelayed(() -> subscribe(triesLeft - 1), 300);
+    }
+
     private void onNotification(byte[] value) {
         if (value == null || value.length < 2)
             return;
@@ -109,19 +124,30 @@ final class ConfigClient {
 
         @Override
         public void onMtuChanged(BluetoothGatt g, int mtu, int status) {
-            g.discoverServices();
+            if (discovering)
+                return;
+            discovering = true;
+            if (!g.discoverServices())
+                finish("could not read the controller's services");
         }
 
         @Override
         public void onServicesDiscovered(BluetoothGatt g, int status) {
+            if (control != null)
+                return;
             BluetoothGattService service = g.getService(Protocol.OTA_SERVICE);
             control = service == null ? null : service.getCharacteristic(Protocol.OTA_CONTROL);
-            if (control == null || !GattCompat.enableNotifications(g, control))
-                finish("not supported by this controller");
+            if (control == null || control.getDescriptor(Protocol.CCCD) == null)
+                finish("the phone has an old service list; forget the controller and pair it again");
+            else
+                main.post(() -> subscribe(10));
         }
 
         @Override
         public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor descriptor, int status) {
+            if (commandSent)
+                return;
+            commandSent = true;
             if (status != BluetoothGatt.GATT_SUCCESS || !GattCompat.write(g, control, command))
                 finish("could not write (is the controller paired?)");
         }
