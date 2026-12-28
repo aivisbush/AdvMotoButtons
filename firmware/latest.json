@@ -2,10 +2,10 @@
   "boards": {
     "esp32c3-oled": {
       "prod": {
-        "version": "2.5.1",
-        "file": "esp32c3-oled/prod/MotoButtons2-2.5.1.bin",
-        "size": 656000,
-        "md5": "9c47879be33d0654d9fe21930f037f77"
+        "version": "2.5.4",
+        "file": "esp32c3-oled/prod/MotoButtons2-2.5.4.bin",
+        "size": 660992,
+        "md5": "57540d3f4a482feb7cbb7c41ad8876d8"
       }
     },
     "nrf52840": {
